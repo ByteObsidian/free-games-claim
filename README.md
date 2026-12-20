@@ -2,7 +2,7 @@
 
 ![Free Games Claim hero banner showing the browser toolbar popup on Epic Games Store](docs/screenshots/banner.png)
 
-Stop missing weekly freebies. Free Games Claim runs in Chrome, Edge, Brave, Firefox, and Firefox for Android, checks the stores you already use, and claims 100%-off games with your existing browser logins. You don't hand over any passwords, and there's no account to create.
+Never miss a weekly drop. Free Games Claim auto-claims 100%-off games across 5 stores (Chrome, Edge, Brave, Firefox, and Firefox for Android) with the logins you already use. You don't hand over any passwords, and there's no account to create.
 
 [Latest Release (v1.0.2)](https://github.com/ByteObsidian/free-games-claim/releases/latest) · [Privacy Policy](https://byteobsidian.is-a.dev/free-games-claim/privacy.html) · [Report an Issue](https://github.com/ByteObsidian/free-games-claim/issues)
 
