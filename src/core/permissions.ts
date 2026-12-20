@@ -48,9 +48,6 @@ export const ACCESS_GROUP_ORIGINS: Record<AccessGroup, readonly string[]> = {
 
 export const ALL_ACCESS_GROUPS = Object.keys(ACCESS_GROUP_ORIGINS) as AccessGroup[];
 
-// Chrome MV3 treats static content-script match origins as granted ONLY when absent from optional_host_permissions.
-export const MV2_ONLY_GROUPS: ReadonlySet<AccessGroup> = new Set<AccessGroup>(['epicStore']);
-
 export type GatedToggleKey =
   | 'gogCheck'
   | 'indieGalaCheck'
@@ -190,10 +187,6 @@ export const RUNTIME_CONTENT_MATCHES: readonly string[] = [
 export const ALL_STORE_HOST_ORIGINS: readonly string[] = [
   ...new Set(Object.values(ACCESS_GROUP_ORIGINS).flat()),
 ];
-
-export const ALL_OPTIONAL_ORIGINS: readonly string[] = ALL_STORE_HOST_ORIGINS;
-
-export const MV3_OPTIONAL_ORIGINS: readonly string[] = [];
 
 export interface ManifestPermissionSlice {
   permissions?: string[];
