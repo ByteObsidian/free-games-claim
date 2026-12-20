@@ -1,28 +1,28 @@
 # Free Games Claim
 
-A cross-browser extension (Chrome, Edge, Brave, Firefox, and Firefox for Android) that automatically finds and claims 100%-off games across **Epic Games Store**, **Steam**, **GOG**, **IndieGala**, and **Prime Gaming** using the store sessions you are already signed into.
+Stop missing weekly freebies. Free Games Claim runs in Chrome, Edge, Brave, Firefox, and Firefox for Android, checks the stores you already use, and claims 100%-off games with your existing browser logins. You don't hand over any passwords, and there's no account to create.
 
-## Supported Stores
+## Stores you can connect
 
-| Store | What it claims |
+| Store | What it grabs |
 |---|---|
-| **Epic Games Store** | Weekly free games, 100%-off publisher sales, and free Android / iOS mobile giveaways (iOS in the EU). Includes a zero-price checkout guard across all 16 Epic store languages so non-zero orders are never placed. |
-| **Steam** | Free-to-keep (`-100%`) games with optional skip filters for generative AI disclosures, mature content descriptors, minimum positive review scores, and store genre tags. |
-| **GOG** | Storefront giveaways and automatic two-step code redemption with library ownership verification. |
-| **IndieGala** | Store freebies plus the daily Wheel of Fortune, with automatic Steam key activation for keys won on the wheel. |
-| **Prime Gaming** | Amazon Luna / Prime Gaming offers and automatic code redemption for Amazon Games, Epic Games, GOG, Microsoft Store, and Legacy Games. |
+| **Epic Games Store** | Weekly freebies, 100%-off publisher sales, and Android/iOS mobile giveaways (iOS is EU-only). Before clicking buy, it checks the checkout total in all 16 Epic store languages so you'll never accidentally pay for a game. |
+| **Steam** | Free-to-keep (`-100%`) titles. You can skip games with AI disclosures, mature content tags, low review scores, or specific genres. |
+| **GOG** | Storefront giveaways plus two-step code redemption, checked against your library so you don't waste time on games you already own. |
+| **IndieGala** | Freebies and the daily Wheel of Fortune. If you win a Steam key on the wheel, it tries to activate it for you too. |
+| **Prime Gaming** | Amazon Luna / Prime Gaming claims and code redemption across Amazon Games, Epic, GOG, Microsoft Store, and Legacy Games. |
 
-## Key Features
+## What you get
 
-- **Flexible scheduling**: Check on browser start, every 1, 6, or 12 hours, or once a day at a specific hour, plus instant **Claim now**.
-- **List-only mode**: Browse current and upcoming giveaways across all enabled stores without auto-claiming, and pick individual games directly from their cards.
-- **Pending code vault**: Any promo key blocked by a captcha or signed-out target store stays saved in the popup with one-click copy and direct activation links.
-- **Claimed archive**: Monthly history of claimed and owned free games with instant search, store filters, and formula-safe CSV export.
-- **Zero telemetry**: No external analytics, no tracking servers, no uninstall tracking tabs, and no password access. All settings and claim history remain in `browser.storage.local`.
+- **Set your own schedule:** Run on startup, every 1, 6, or 12 hours, or once a day at the hour you pick. Want to run it right now? Hit **Claim now**.
+- **Browse without claiming:** Turn on list-only mode if you'd rather see what's free and pick individual games yourself.
+- **No lost keys:** If a captcha or signed-out store blocks a code, it stays saved right inside the popup with a copy button and a direct redeem link.
+- **Your claimed history:** Search everything you've picked up by title or store, grouped by month, and export it to CSV whenever you want.
+- **Private by design:** There's no analytics, no tracking server, and no pop-up tab when you uninstall. Everything stays in `browser.storage.local` on your device.
 
-## Development & Build
+## Build it yourself
 
-Requires Node.js 20+ and npm.
+You'll need Node.js 20+ and npm.
 
 ```bash
 git clone https://github.com/ByteObsidian/free-games-claim.git
@@ -30,28 +30,28 @@ cd free-games-claim
 npm install
 ```
 
-| Command | Action |
+| Command | What it does |
 |---|---|
-| `npm run dev` | Start WXT development mode for Chromium |
-| `npm run dev:firefox` | Start WXT development mode for Firefox |
-| `npm run compile` | Run TypeScript type-checking (`tsc --noEmit`) |
-| `npm test` | Run Vitest unit and popup UI test suites |
-| `npm run build` | Build production Chrome MV3 extension in `dist/chrome-mv3` |
-| `npm run build:firefox` | Build production Firefox MV2 extension in `dist/firefox-mv2` |
-| `npm run zip` / `npm run zip:firefox` | Package store-ready `.zip` archives |
+| `npm run dev` | Runs the Chromium dev build |
+| `npm run dev:firefox` | Runs the Firefox dev build |
+| `npm run compile` | Type-checks with `tsc --noEmit` |
+| `npm test` | Runs the Vitest suite |
+| `npm run build` | Builds Chrome MV3 into `dist/chrome-mv3` |
+| `npm run build:firefox` | Builds Firefox MV2 into `dist/firefox-mv2` |
+| `npm run zip` / `npm run zip:firefox` | Packages ready-to-upload `.zip` files |
 
-### Loading Unpacked
+### Load unpacked
 
-- **Chrome / Edge / Brave**: Run `npm run build`, open `chrome://extensions`, enable **Developer mode**, click **Load unpacked**, and select `dist/chrome-mv3`.
-- **Firefox**: Run `npm run build:firefox`, open `about:debugging#/runtime/this-firefox`, click **Load Temporary Add-on**, and select `dist/firefox-mv2/manifest.json`.
+- **Chrome / Edge / Brave:** Run `npm run build`, open `chrome://extensions`, turn on **Developer mode**, click **Load unpacked**, and pick `dist/chrome-mv3`.
+- **Firefox:** Run `npm run build:firefox`, open `about:debugging#/runtime/this-firefox`, click **Load Temporary Add-on**, and pick `dist/firefox-mv2/manifest.json`.
 
-## Permissions
+## Why it asks for permissions
 
-- `storage`, `alarms`, `tabs`, `scripting`: Store preferences, schedule background checks, and run store claim scripts in background tabs.
-- `declarativeNetRequestWithHostAccess`: Sets the required `Origin` header on background Amazon Luna GraphQL requests.
-- All supported store hosts (`store.steampowered.com`, `api.steampowered.com`, `store.epicgames.com`, `www.epicgames.com/id/api/*`, `store-site-backend-static-ipv4.ak.epicgames.com`, `egs-platform-service.store.epicgames.com`, `www.gog.com`, `freebies.indiegala.com`, `www.indiegala.com`, `gaming.amazon.com`, `luna.amazon.com`, regional Amazon Luna domains, `account.microsoft.com`, `www.microsoft.com/store/purchase/buynowui/*`, `legacygames.com`, and `promo.legacygames.com`) are requested at install time so toggling stores never triggers a mid-popup permission prompt that closes the browser popup.
-- `notifications` remains an optional permission requested only when you enable desktop notifications.
+- `storage`, `alarms`, `tabs`, and `scripting` save your settings, run scheduled checks, and handle claiming inside background tabs.
+- `declarativeNetRequestWithHostAccess` sets the `Origin` header that Amazon Luna expects on background GraphQL requests.
+- You grant access to the store sites at install time so turning a store on inside the popup doesn't trigger a browser dialog that closes the popup window (`store.steampowered.com`, `api.steampowered.com`, `store.epicgames.com`, `www.epicgames.com/id/api/*`, `store-site-backend-static-ipv4.ak.epicgames.com`, `egs-platform-service.store.epicgames.com`, `www.gog.com`, `freebies.indiegala.com`, `www.indiegala.com`, `gaming.amazon.com`, `luna.amazon.com`, regional Amazon Luna domains, `account.microsoft.com`, `www.microsoft.com/store/purchase/buynowui/*`, `legacygames.com`, and `promo.legacygames.com`).
+- `notifications` stays optional. You'll only see that prompt if you turn on desktop alerts.
 
 ## License
 
-Released under the [GNU General Public License v3.0](LICENSE).
+Licensed under [GNU General Public License v3.0](LICENSE).
