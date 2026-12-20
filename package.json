@@ -1,6 +1,6 @@
 {
   "name": "free-games-claim",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "description": "Browser extension that automatically discovers and claims free games across Epic Games, Steam, GOG, IndieGala, and Prime Gaming.",
   "private": true,
   "type": "module",

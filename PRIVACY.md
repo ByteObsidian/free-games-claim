@@ -2,7 +2,7 @@
 
 **Last updated:** December 21, 2026
 
-Free Games Claim doesn't collect, sell, or send your personal data to me or to any third party. I don't run a backend server, analytics, crash reporting, or ads.
+Free Games Claim (listed as "Claim Epic, Steam, GOG, Prime for free") doesn't collect, sell, or send your personal data to me or to any third party. I don't run a backend server, analytics, crash reporting, or ads.
 
 ## What stays on your device
 

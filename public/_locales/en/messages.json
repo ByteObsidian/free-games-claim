@@ -1,6 +1,6 @@
 {
   "extName": {
-    "message": "Free Games Claim",
+    "message": "Claim Epic, Steam, GOG, Prime for free",
     "description": "Extension display name (max 45 characters)."
   },
   "extDescription": {
@@ -8,7 +8,7 @@
     "description": "Extension store summary (max 132 characters)."
   },
   "extActionTitle": {
-    "message": "Free Games Claim",
+    "message": "Claim Epic, Steam, GOG, Prime for free",
     "description": "Toolbar button tooltip."
   }
 }
