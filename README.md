@@ -1,25 +1,27 @@
 # Free Games Claim
 
+![Free Games Claim hero banner showing the browser toolbar popup on Epic Games Store](docs/screenshots/banner.png)
+
 Stop missing weekly freebies. Free Games Claim runs in Chrome, Edge, Brave, Firefox, and Firefox for Android, checks the stores you already use, and claims 100%-off games with your existing browser logins. You don't hand over any passwords, and there's no account to create.
 
-## Screenshots
-
-### Full-tab dashboard
-
-![Free Games Claim full-tab dashboard showing a 3-column grid of free games](docs/screenshots/fulltab-games.png)
-
-### Toolbar popup
+[Latest Release (v1.0.1)](https://github.com/ByteObsidian/free-games-claim/releases/latest) · [Report an Issue](https://github.com/ByteObsidian/free-games-claim/issues)
 
 <table>
   <tr>
-    <td align="center"><img src="docs/screenshots/popup-games.png" width="320" alt="Toolbar popup Free Games tab" /><br /><sub>Free Games</sub></td>
-    <td align="center"><img src="docs/screenshots/popup-settings.png" width="320" alt="Toolbar popup Settings tab" /><br /><sub>Settings & login checks</sub></td>
+    <td><img src="docs/screenshots/card-schedule.png" alt="Pick the stores and the hour" /></td>
+    <td><img src="docs/screenshots/card-prime.png" alt="Prime Gaming goes where you choose" /></td>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/card-upcoming.png" alt="See what's free now and next" /></td>
+    <td><img src="docs/screenshots/card-codes.png" alt="Keeps codes until you redeem them" /></td>
   </tr>
 </table>
 
-### Settings & Claimed archive
+### Full-tab dashboard
 
-![Free Games Claim full-tab Settings view](docs/screenshots/fulltab-settings.png)
+Prefer more room? Open the extension in its own tab for a 3-column game grid, 2-column Settings, and your full monthly Claimed archive.
+
+![Free Games Claim full-tab dashboard showing a 3-column grid of free games](docs/screenshots/fulltab-games.png)
 
 ![Free Games Claim full-tab Claimed archive view](docs/screenshots/fulltab-claimed.png)
 
