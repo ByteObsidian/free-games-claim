@@ -130,6 +130,37 @@ describe('PopupApp WAI-ARIA tabs, progress bar, and store chips', () => {
     await flush();
     expect(view.querySelectorAll('.offer-card')).toHaveLength(3);
   });
+
+  it('caps In Library to 10 visible items by default with a Show all / Show 10 toggle', async () => {
+    await writeStorage(
+      'steamGames',
+      Array.from({ length: 14 }, (_, idx) => ({
+        title: `Owned Game ${idx + 1}`,
+        platform: StoreId.Steam,
+        link: `https://store.steampowered.com/app/${100 + idx}/`,
+        img: '',
+        claimed: true,
+      })),
+    );
+
+    const view = mount(createElement(PopupApp));
+    await flush();
+
+    const section = view.querySelector('section[aria-label="In library"]')!;
+    expect(section.querySelector('h2')?.textContent).toBe('In Library (14)');
+    expect(section.querySelectorAll('.owned-row')).toHaveLength(10);
+
+    const toggle = section.querySelector<HTMLButtonElement>('.inline-action-btn')!;
+    expect(toggle.textContent).toBe('Show all');
+    act(() => toggle.click());
+    await flush();
+    expect(section.querySelectorAll('.owned-row')).toHaveLength(14);
+    expect(toggle.textContent).toBe('Show 10');
+
+    act(() => toggle.click());
+    await flush();
+    expect(section.querySelectorAll('.owned-row')).toHaveLength(10);
+  });
 });
 
 describe('HistoryPanel search Escape guard, CSV export safety, and InfoPopover', () => {

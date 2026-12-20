@@ -48,6 +48,7 @@ const EMPTY_LIST: GameOffer[] = [];
 const EMPTY_PENDING: PendingCode[] = [];
 const EMPTY_TAGS: SkipTagKey[] = [];
 const GAMES_SEARCH_MIN = 6;
+const IN_LIBRARY_LIMIT = 10;
 
 export function ArtworkThumb({
   src,
@@ -403,6 +404,7 @@ export function OverviewPanel({
     [...DISPLAY_STORE_ORDER],
   );
   const [query, setQuery] = useState('');
+  const [showAllOwned, setShowAllOwned] = useState(false);
   const lastCheckAt = useLiveStorageValue('lastCheckAt', null);
   const listOnly = useLiveStorageValue('listOnly', false) === true;
   const isClaiming = useLiveStorageValue('isClaiming', false) === true;
@@ -431,6 +433,10 @@ export function OverviewPanel({
   const visibleCurrent = offers.filter(isVisible);
   const unclaimedCurrent = visibleCurrent.filter((g) => !g.claimed);
   const ownedCurrent = visibleCurrent.filter((g) => g.claimed === true);
+  const displayedOwned = showAllOwned
+    ? ownedCurrent
+    : ownedCurrent.slice(0, IN_LIBRARY_LIMIT);
+  const hasMoreOwned = ownedCurrent.length > IN_LIBRARY_LIMIT;
   const visibleUpcoming = upcoming.filter(isVisible);
 
   const totalUnclaimed = offers.filter((g) => !g.claimed && !g.unavailable).length;
@@ -546,9 +552,19 @@ export function OverviewPanel({
             <section className="grouped-section" aria-label="In library">
               <div className="section-row-head">
                 <h2 className="section-eyebrow">In Library ({ownedCurrent.length})</h2>
+                {hasMoreOwned && (
+                  <button
+                    type="button"
+                    className="inline-action-btn"
+                    aria-expanded={showAllOwned}
+                    onClick={() => setShowAllOwned((prev) => !prev)}
+                  >
+                    {showAllOwned ? `Show ${IN_LIBRARY_LIMIT}` : 'Show all'}
+                  </button>
+                )}
               </div>
               <div className="owned-stack">
-                {ownedCurrent.map((g) => (
+                {displayedOwned.map((g) => (
                   <OwnedOfferRow
                     key={`${g.platform}|${g.store ?? ''}|${g.link}|${g.title}`}
                     offer={g}
