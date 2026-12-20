@@ -1,4 +1,11 @@
-import { type MouseEvent, useEffect, useId, useRef, useState } from 'react';
+import {
+  type KeyboardEvent,
+  type MouseEvent,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+} from 'react';
 import { browser } from 'wxt/browser';
 import {
   DISPLAY_STORE_ORDER,
@@ -21,9 +28,10 @@ import {
   formatPendingCodeNote,
   formatSkipBadge,
   isOfferEndingSoon,
+  matchesSearchQuery,
   matchesStoreFilter,
   shortStoreLabel,
-  sortUnclaimedFirst,
+  storeAccentSlug,
   storesPresentInList,
   updateStoreChipSelection,
 } from './format.ts';
@@ -39,13 +47,16 @@ const FALLBACK_ART = '/icon/128.png';
 const EMPTY_LIST: GameOffer[] = [];
 const EMPTY_PENDING: PendingCode[] = [];
 const EMPTY_TAGS: SkipTagKey[] = [];
+const GAMES_SEARCH_MIN = 6;
 
 export function ArtworkThumb({
   src,
   lazy = false,
+  className = 'offer-thumb',
 }: {
   src: string;
   lazy?: boolean;
+  className?: string;
 }) {
   const candidates =
     src && src !== FALLBACK_ART
@@ -64,7 +75,7 @@ export function ArtworkThumb({
   }, [activeSrc]);
 
   const cls = [
-    'offer-thumb',
+    className,
     isFallback && 'is-fallback',
     !loaded && 'is-loading',
   ]
@@ -107,14 +118,16 @@ export function StoreFilterChips({
     <div className="chip-row" role="group" aria-label="Filter by store">
       {platforms.map((store) => {
         const active = selected.includes(store);
+        const slug = storeAccentSlug(store);
         return (
           <button
             key={store}
             type="button"
-            className={`store-chip${active ? ' is-active' : ''}`}
+            className={`store-chip store-${slug}${active ? ' is-active' : ''}`}
             aria-pressed={active}
             onClick={(e) => onChipClick(store, e)}
           >
+            <span className={`store-dot dot-${slug}`} aria-hidden="true" />
             <span translate="no">{shortStoreLabel(store)}</span>
             {totals?.has(store) && (
               <span className="chip-badge-count">{totals.get(store)}</span>
@@ -156,7 +169,9 @@ function PendingCodesSection() {
 
   return (
     <section className="pending-codes-box" aria-label="Codes needing manual redemption">
-      <h2 className="section-caption is-amber">Manual redemption required</h2>
+      <div className="section-row-head">
+        <h2 className="section-eyebrow is-amber">Manual Redeem ({pending.length})</h2>
+      </div>
       {pending.map((entry) => {
         const key = pendingCodeKey(entry);
         const note = formatPendingCodeNote(entry);
@@ -170,8 +185,7 @@ function PendingCodesSection() {
                   {entry.title}
                 </span>
                 <span className="pending-code-store" translate="no">
-                  {' '}
-                  ({entry.platform})
+                  {entry.platform}
                 </span>
               </p>
               {entry.code ? (
@@ -195,7 +209,7 @@ function PendingCodesSection() {
                 </button>
               )}
               <a
-                className="mini-btn"
+                className="mini-btn is-accent"
                 href={entry.redeemUrl}
                 target="_blank"
                 rel="noopener noreferrer"
@@ -222,30 +236,32 @@ function PendingCodesSection() {
   );
 }
 
-function OfferRowCard({
-  offer,
-  isNew,
-  canOpen,
-  canClaim,
-  skipBadge,
-  isBusy,
-}: {
+interface OfferCardProps {
   offer: GameOffer;
   isNew: boolean;
   canOpen: boolean;
   canClaim: boolean;
   skipBadge: string | null;
   isBusy: boolean;
-}) {
+}
+
+function SpotlightOfferCard({
+  offer,
+  isNew,
+  canOpen,
+  canClaim,
+  skipBadge,
+  isBusy,
+}: OfferCardProps) {
   const titleId = useId();
   const [started, setStarted] = useState(false);
   const summary = cleanOfferSummary(offer);
   const windowLabel = formatOfferWindow(offer);
   const endingSoon = isOfferEndingSoon(offer);
+  const slug = storeAccentSlug(offer.platform);
   const statusNote =
     skipBadge ??
-    (offer.unavailable && !offer.claimed ? 'Not available in your region' : null);
-  const showSide = Boolean(offer.claimed || canOpen || canClaim);
+    (offer.unavailable && !offer.claimed ? 'Unavailable in your region' : null);
 
   function triggerSingleClaim() {
     setStarted(true);
@@ -259,77 +275,115 @@ function OfferRowCard({
   }
 
   return (
-    <div
-      className={`offer-card${offer.claimed ? ' is-claimed' : ''}${offer.future ? ' is-upcoming' : ''}`}
-    >
+    <article className={`offer-card spotlight-card${offer.future ? ' is-upcoming' : ''}`}>
       <a
-        className="offer-main-link"
+        className="spotlight-media-link"
         href={offer.link}
         target="_blank"
         rel="noopener noreferrer"
+        tabIndex={-1}
+        aria-hidden="true"
       >
-        <ArtworkThumb key={offer.img} src={offer.img} />
-        <div className="offer-details">
-          <p className="offer-title" id={titleId}>
-            <span translate="no" dir="auto">
-              {offer.title}
-            </span>
-            {isNew && <span className="new-inline-tag"> New</span>}
-          </p>
-          <p className="offer-submeta">
-            <span className="offer-store-tag" translate="no">
-              {formatOfferRoute(offer)}
-            </span>
-            {windowLabel && (
-              <span className={endingSoon ? 'is-ending-soon' : undefined}>
-                {windowLabel}
-              </span>
-            )}
-          </p>
+        <ArtworkThumb key={offer.img} src={offer.img} className="spotlight-banner" />
+        <div className="spotlight-scrim" />
+        <div className="spotlight-badges-top">
+          <span className={`overlay-pill store-pill store-${slug}`} translate="no">
+            <span className={`store-dot dot-${slug}`} />
+            {formatOfferRoute(offer)}
+          </span>
+          <div className="spotlight-badges-right">
+            {isNew && <span className="overlay-pill is-new">New</span>}
+            {endingSoon && <span className="overlay-pill is-ending is-ending-soon">Ending soon</span>}
+          </div>
+        </div>
+        {windowLabel && (
+          <span className={`spotlight-date${endingSoon ? ' is-ending-soon' : ''}`}>
+            <VectorIcon name="clock" size={11} /> {windowLabel}
+          </span>
+        )}
+      </a>
+
+      <div className="spotlight-body">
+        <div className="spotlight-copy">
+          <a
+            className="spotlight-title"
+            id={titleId}
+            href={offer.link}
+            target="_blank"
+            rel="noopener noreferrer"
+            translate="no"
+            dir="auto"
+          >
+            {offer.title}
+          </a>
           {statusNote && (
             <p className={`offer-status-note${skipBadge ? ' is-amber' : ''}`}>
               {statusNote}
             </p>
           )}
           {summary && (
-            <p className="offer-summary" dir="auto">
+            <p className="spotlight-desc" dir="auto">
               {summary}
             </p>
           )}
         </div>
-      </a>
-      {showSide && (
-        <div className="offer-actions-col">
-          {offer.claimed && (
-            <span className="owned-badge">
-              {offer.platform === StoreId.Prime ? 'Claimed' : 'In library'}
-            </span>
-          )}
-          {canOpen && (
-            <a
-              className="btn btn-ghost card-btn"
-              href={offer.link}
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-describedby={titleId}
-            >
-              Open
-            </a>
-          )}
-          {canClaim && (
-            <button
-              type="button"
-              className="btn btn-ghost card-btn"
-              disabled={started || isBusy}
-              aria-describedby={titleId}
-              onClick={triggerSingleClaim}
-            >
-              {started ? 'Started' : 'Claim'}
-            </button>
-          )}
-        </div>
-      )}
-    </div>
+        {(canOpen || canClaim) && (
+          <div className="spotlight-actions">
+            {canOpen && (
+              <a
+                className="btn btn-ghost card-btn"
+                href={offer.link}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-describedby={titleId}
+              >
+                Open
+              </a>
+            )}
+            {canClaim && (
+              <button
+                type="button"
+                className={`btn card-btn${skipBadge || offer.unavailable ? ' btn-ghost' : ' btn-accent'}`}
+                disabled={started || isBusy}
+                aria-describedby={titleId}
+                onClick={triggerSingleClaim}
+              >
+                {started ? 'Started' : 'Claim'}
+              </button>
+            )}
+          </div>
+        )}
+      </div>
+    </article>
+  );
+}
+
+function OwnedOfferRow({ offer }: { offer: GameOffer }) {
+  const slug = storeAccentSlug(offer.platform);
+  const windowLabel = formatOfferWindow(offer);
+  return (
+    <a
+      className="offer-card owned-row"
+      href={offer.link}
+      target="_blank"
+      rel="noopener noreferrer"
+    >
+      <ArtworkThumb key={offer.img} src={offer.img} className="owned-thumb" />
+      <div className="offer-details">
+        <p className="owned-title" translate="no" dir="auto">
+          {offer.title}
+        </p>
+        <p className="owned-meta">
+          <span className={`store-dot dot-${slug}`} aria-hidden="true" />
+          <span translate="no">{formatOfferRoute(offer)}</span>
+          {windowLabel && <span className="owned-date">{windowLabel}</span>}
+        </p>
+      </div>
+      <span className="owned-pill">
+        <VectorIcon name="check" size={11} />
+        {offer.platform === StoreId.Prime ? 'Claimed' : 'Owned'}
+      </span>
+    </a>
   );
 }
 
@@ -347,6 +401,7 @@ export function OverviewPanel({
     'visiblePlatforms',
     [...DISPLAY_STORE_ORDER],
   );
+  const [query, setQuery] = useState('');
   const lastCheckAt = useLiveStorageValue('lastCheckAt', null);
   const listOnly = useLiveStorageValue('listOnly', false) === true;
   const isClaiming = useLiveStorageValue('isClaiming', false) === true;
@@ -366,21 +421,37 @@ export function OverviewPanel({
   };
 
   const allListed = [...offers, ...upcoming];
+  const showSearch = allListed.length >= GAMES_SEARCH_MIN;
   const chipStores = storesPresentInList(allListed);
-  const isVisible = (g: GameOffer) => matchesStoreFilter(g, chipStores, selectedStores);
-  const visibleCurrent = sortUnclaimedFirst(offers.filter(isVisible));
+  const isVisible = (g: GameOffer) =>
+    matchesStoreFilter(g, chipStores, selectedStores) &&
+    (!showSearch || matchesSearchQuery(g.title, query));
+
+  const visibleCurrent = offers.filter(isVisible);
+  const unclaimedCurrent = visibleCurrent.filter((g) => !g.claimed);
+  const ownedCurrent = visibleCurrent.filter((g) => g.claimed === true);
   const visibleUpcoming = upcoming.filter(isVisible);
 
+  const totalUnclaimed = offers.filter((g) => !g.claimed && !g.unavailable).length;
+  const totalOwned = offers.filter((g) => g.claimed === true).length;
   const lastCheckedLine = formatLastCheckedSummary(lastCheckAt, newTracker.count);
   const upcomingHeadingId = useId();
   const upcomingListId = useId();
 
-  const renderOffer = (g: GameOffer) => {
+  function onSearchKeyDown(e: KeyboardEvent<HTMLInputElement>) {
+    if (e.key === 'Escape' && query !== '') {
+      e.preventDefault();
+      e.stopPropagation();
+      setQuery('');
+    }
+  }
+
+  const renderSpotlight = (g: GameOffer) => {
     const skipMatch = evaluateSkipRules(g, skipPrefs);
     const canClaim = Boolean(!g.future && !g.claimed && pickable.has(g.platform));
     const canOpen = Boolean(listOnly && !g.future && !g.claimed);
     return (
-      <OfferRowCard
+      <SpotlightOfferCard
         key={`${g.platform}|${g.store ?? ''}|${g.link}|${g.title}`}
         offer={g}
         isNew={newTracker.isNew(g)}
@@ -394,11 +465,26 @@ export function OverviewPanel({
 
   return (
     <div className="panel-body">
-      {lastCheckedLine && (
-        <p className="status-timestamp" role="status">
-          {lastCheckedLine}
-        </p>
+      {(lastCheckedLine || offers.length > 0) && (
+        <div className="overview-meta-bar">
+          {lastCheckedLine && (
+            <p className="status-timestamp" role="status">
+              {lastCheckedLine}
+            </p>
+          )}
+          {offers.length > 0 && (
+            <div className="overview-stat-pills">
+              {totalUnclaimed > 0 && (
+                <span className="stat-mini-pill is-accent">{totalUnclaimed} open</span>
+              )}
+              {totalOwned > 0 && (
+                <span className="stat-mini-pill">{totalOwned} owned</span>
+              )}
+            </div>
+          )}
+        </div>
       )}
+
       <PendingCodesSection />
 
       {offers.length === 0 && upcoming.length === 0 ? (
@@ -406,7 +492,7 @@ export function OverviewPanel({
           <p>No free games listed yet.</p>
           <button
             type="button"
-            className="btn btn-ghost"
+            className="btn btn-accent"
             disabled={isClaiming}
             onClick={() =>
               void browser.runtime.sendMessage({ target: 'background', action: 'claim' })
@@ -417,6 +503,21 @@ export function OverviewPanel({
         </div>
       ) : (
         <>
+          {showSearch && (
+            <div className="search-wrap">
+              <VectorIcon name="search" size={13} className="search-icon" />
+              <input
+                type="search"
+                className="search-field has-icon"
+                placeholder="Search free games..."
+                aria-label="Search free games"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                onKeyDown={onSearchKeyDown}
+              />
+            </div>
+          )}
+
           {chipStores.length > 1 && (
             <StoreFilterChips
               platforms={chipStores}
@@ -426,19 +527,37 @@ export function OverviewPanel({
             />
           )}
 
-          {visibleCurrent.length === 0 && visibleUpcoming.length === 0 && (
-            <p className="empty-placeholder">No games match the selected store filter.</p>
+          {unclaimedCurrent.length === 0 &&
+            ownedCurrent.length === 0 &&
+            visibleUpcoming.length === 0 && (
+              <p className="empty-placeholder">No games match the current filter.</p>
+            )}
+
+          {unclaimedCurrent.length > 0 && (
+            <div className="spotlight-stack">{unclaimedCurrent.map(renderSpotlight)}</div>
           )}
 
-          {visibleCurrent.length > 0 && (
-            <div className="offers-stack">{visibleCurrent.map(renderOffer)}</div>
+          {ownedCurrent.length > 0 && (
+            <section className="grouped-section" aria-label="In library">
+              <div className="section-row-head">
+                <h2 className="section-eyebrow">In Library ({ownedCurrent.length})</h2>
+              </div>
+              <div className="owned-stack">
+                {ownedCurrent.map((g) => (
+                  <OwnedOfferRow
+                    key={`${g.platform}|${g.store ?? ''}|${g.link}|${g.title}`}
+                    offer={g}
+                  />
+                ))}
+              </div>
+            </section>
           )}
 
           {visibleUpcoming.length > 0 && (
-            <section className="upcoming-block" aria-labelledby={upcomingHeadingId}>
-              <div className="upcoming-header">
-                <h2 id={upcomingHeadingId} className="section-caption">
-                  Coming next ({visibleUpcoming.length})
+            <section className="grouped-section" aria-labelledby={upcomingHeadingId}>
+              <div className="section-row-head">
+                <h2 id={upcomingHeadingId} className="section-eyebrow">
+                  Coming Next ({visibleUpcoming.length})
                 </h2>
                 <button
                   type="button"
@@ -451,8 +570,8 @@ export function OverviewPanel({
                 </button>
               </div>
               {showUpcoming && (
-                <div id={upcomingListId} className="offers-stack">
-                  {visibleUpcoming.map(renderOffer)}
+                <div id={upcomingListId} className="spotlight-stack">
+                  {visibleUpcoming.map(renderSpotlight)}
                 </div>
               )}
             </section>

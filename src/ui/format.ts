@@ -22,9 +22,26 @@ export function shortStoreLabel(name: string): string {
   return SHORT_NAMES[name] ?? name;
 }
 
+export function storeAccentSlug(store: StoreId | string): string {
+  switch (store) {
+    case StoreId.Epic:
+      return 'epic';
+    case StoreId.Steam:
+      return 'steam';
+    case StoreId.GOG:
+      return 'gog';
+    case StoreId.IndieGala:
+      return 'indiegala';
+    case StoreId.Prime:
+      return 'prime';
+    default:
+      return 'other';
+  }
+}
+
 export function formatOfferRoute(item: Pick<GameOffer, 'platform' | 'store'>): string {
   const base = shortStoreLabel(item.platform);
-  return item.store ? `${base} -> ${shortStoreLabel(item.store)}` : base;
+  return item.store ? `${base} / ${shortStoreLabel(item.store)}` : base;
 }
 
 export function storesPresentInList(items: readonly Pick<GameOffer, 'platform'>[]): StoreId[] {

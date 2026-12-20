@@ -11,6 +11,7 @@ import {
   groupHistoryByMonth,
   matchesSearchQuery,
   matchesStoreFilter,
+  storeAccentSlug,
   storesPresentInList,
 } from './format.ts';
 import { useLiveStorageValue, useStoredSetting } from './hooks.ts';
@@ -68,15 +69,18 @@ export function HistoryPanel() {
       ) : (
         <>
           {showSearch && (
-            <input
-              type="search"
-              className="search-field"
-              placeholder="Search claimed games..."
-              aria-label="Search claimed games"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              onKeyDown={onSearchKeyDown}
-            />
+            <div className="search-wrap">
+              <VectorIcon name="search" size={13} className="search-icon" />
+              <input
+                type="search"
+                className="search-field has-icon"
+                placeholder="Search claimed games..."
+                aria-label="Search claimed games"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                onKeyDown={onSearchKeyDown}
+              />
+            </div>
           )}
 
           {chipStores.length > 1 && (
@@ -95,26 +99,29 @@ export function HistoryPanel() {
           {monthBuckets.map((bucket) => (
             <section
               key={bucket.key}
-              className="history-month-group"
+              className="grouped-section"
               aria-label={bucket.label}
             >
-              <h2 className="section-caption">{bucket.label}</h2>
-              <ul className="history-list">
+              <div className="section-row-head">
+                <h2 className="section-eyebrow">{bucket.label}</h2>
+                <span className="section-count">{bucket.items.length}</span>
+              </div>
+              <ul className="owned-stack">
                 {bucket.items.map((item, idx) => {
+                  const slug = storeAccentSlug(item.platform);
                   const inner = (
                     <>
-                      <ArtworkThumb src={item.img ?? ''} lazy />
+                      <ArtworkThumb src={item.img ?? ''} lazy className="owned-thumb" />
                       <div className="offer-details">
-                        <p className="offer-title" translate="no" dir="auto">
+                        <p className="owned-title" translate="no" dir="auto">
                           {item.title}
                         </p>
-                        <p className="offer-submeta">
-                          <span className="offer-store-tag" translate="no">
-                            {formatOfferRoute(item)}
-                          </span>
+                        <p className="owned-meta">
+                          <span className={`store-dot dot-${slug}`} aria-hidden="true" />
+                          <span translate="no">{formatOfferRoute(item)}</span>
                         </p>
                       </div>
-                      <span className="history-date-col">
+                      <span className="history-date-badge">
                         {formatHistoryDay(item.claimedAt)}
                       </span>
                     </>
@@ -122,7 +129,7 @@ export function HistoryPanel() {
                   return (
                     <li
                       key={`${item.claimedAt}|${item.platform}|${item.title}|${idx}`}
-                      className="offer-card is-compact"
+                      className="offer-card owned-row"
                     >
                       {item.link ? (
                         <a
@@ -146,7 +153,7 @@ export function HistoryPanel() {
           <div className="history-footer-bar">
             <button
               type="button"
-              className="inline-action-btn with-icon"
+              className="btn btn-ghost export-csv-btn"
               onClick={() => downloadHistoryCsv(history)}
             >
               <VectorIcon name="download" size={12} /> Export CSV

@@ -69,62 +69,64 @@ export function PopupApp() {
       <HeaderBar onOpenHistory={() => setActiveTab(PopupTab.Claimed)} />
       <AlertsBanner />
 
-      <div
-        className="nav-tablist"
-        role="tablist"
-        aria-label="Extension sections"
-        onKeyDown={onTablistKeyDown}
-      >
-        <button
-          ref={(el) => {
-            tabButtonRefs.current[0] = el;
-          }}
-          type="button"
-          role="tab"
-          id={tabDomId(PopupTab.Games)}
-          aria-controls={panelDomId(PopupTab.Games)}
-          aria-selected={activeTab === PopupTab.Games}
-          tabIndex={activeTab === PopupTab.Games ? 0 : -1}
-          className={`nav-tab-btn${activeTab === PopupTab.Games ? ' is-active' : ''}`}
-          onClick={() => setActiveTab(PopupTab.Games)}
+      <div className="nav-shell">
+        <div
+          className="nav-tablist"
+          role="tablist"
+          aria-label="Extension sections"
+          onKeyDown={onTablistKeyDown}
         >
-          Free Games
-          {unseenTabBadge > 0 && (
-            <span className="tab-unseen-count"> {unseenTabBadge}</span>
-          )}
-        </button>
+          <button
+            ref={(el) => {
+              tabButtonRefs.current[0] = el;
+            }}
+            type="button"
+            role="tab"
+            id={tabDomId(PopupTab.Games)}
+            aria-controls={panelDomId(PopupTab.Games)}
+            aria-selected={activeTab === PopupTab.Games}
+            tabIndex={activeTab === PopupTab.Games ? 0 : -1}
+            className={`nav-tab-btn${activeTab === PopupTab.Games ? ' is-active' : ''}`}
+            onClick={() => setActiveTab(PopupTab.Games)}
+          >
+            Free Games
+            {unseenTabBadge > 0 && (
+              <span className="tab-unseen-count">{unseenTabBadge}</span>
+            )}
+          </button>
 
-        <button
-          ref={(el) => {
-            tabButtonRefs.current[1] = el;
-          }}
-          type="button"
-          role="tab"
-          id={tabDomId(PopupTab.Claimed)}
-          aria-controls={panelDomId(PopupTab.Claimed)}
-          aria-selected={activeTab === PopupTab.Claimed}
-          tabIndex={activeTab === PopupTab.Claimed ? 0 : -1}
-          className={`nav-tab-btn${activeTab === PopupTab.Claimed ? ' is-active' : ''}`}
-          onClick={() => setActiveTab(PopupTab.Claimed)}
-        >
-          Claimed
-        </button>
+          <button
+            ref={(el) => {
+              tabButtonRefs.current[1] = el;
+            }}
+            type="button"
+            role="tab"
+            id={tabDomId(PopupTab.Claimed)}
+            aria-controls={panelDomId(PopupTab.Claimed)}
+            aria-selected={activeTab === PopupTab.Claimed}
+            tabIndex={activeTab === PopupTab.Claimed ? 0 : -1}
+            className={`nav-tab-btn${activeTab === PopupTab.Claimed ? ' is-active' : ''}`}
+            onClick={() => setActiveTab(PopupTab.Claimed)}
+          >
+            Claimed
+          </button>
 
-        <button
-          ref={(el) => {
-            tabButtonRefs.current[2] = el;
-          }}
-          type="button"
-          role="tab"
-          id={tabDomId(PopupTab.Settings)}
-          aria-controls={panelDomId(PopupTab.Settings)}
-          aria-selected={activeTab === PopupTab.Settings}
-          tabIndex={activeTab === PopupTab.Settings ? 0 : -1}
-          className={`nav-tab-btn${activeTab === PopupTab.Settings ? ' is-active' : ''}`}
-          onClick={() => setActiveTab(PopupTab.Settings)}
-        >
-          Settings
-        </button>
+          <button
+            ref={(el) => {
+              tabButtonRefs.current[2] = el;
+            }}
+            type="button"
+            role="tab"
+            id={tabDomId(PopupTab.Settings)}
+            aria-controls={panelDomId(PopupTab.Settings)}
+            aria-selected={activeTab === PopupTab.Settings}
+            tabIndex={activeTab === PopupTab.Settings ? 0 : -1}
+            className={`nav-tab-btn${activeTab === PopupTab.Settings ? ' is-active' : ''}`}
+            onClick={() => setActiveTab(PopupTab.Settings)}
+          >
+            Settings
+          </button>
+        </div>
       </div>
 
       <main

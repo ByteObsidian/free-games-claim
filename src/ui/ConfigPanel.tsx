@@ -421,6 +421,7 @@ export function ConfigPanel() {
 
   return (
     <div className="panel-body">
+      <p className="section-eyebrow settings-eyebrow">Schedule</p>
       <section className="settings-card" aria-label="Automation schedule">
         <div className="toggle-line">
           <label className="switch-control">
@@ -503,6 +504,7 @@ export function ConfigPanel() {
         </div>
       </section>
 
+      <p className="section-eyebrow settings-eyebrow">Stores</p>
       <section className="settings-card" aria-label="Stores">
         {!isFullTabOrAndroid() && (
           <p className="tab-tip-banner">
@@ -526,6 +528,7 @@ export function ConfigPanel() {
                 checked={steamCheck}
                 onChange={(e) => setSteamCheck(e.target.checked)}
               />
+              <span className="store-dot dot-steam" aria-hidden="true" />
               <span translate="no">Steam</span>
             </label>
             {steamCheck && (
@@ -546,6 +549,7 @@ export function ConfigPanel() {
                 checked={epicCheck}
                 onChange={(e) => setEpicCheck(e.target.checked)}
               />
+              <span className="store-dot dot-epic" aria-hidden="true" />
               <span translate="no">Epic Games</span>
             </label>
             {epicCheck && (
@@ -614,6 +618,7 @@ export function ConfigPanel() {
                   void perms.toggleWithPermission('gogCheck', e.target.checked, setGogCheck)
                 }
               />
+              <span className="store-dot dot-gog" aria-hidden="true" />
               <span translate="no">GOG</span>
             </label>
             {gogOn && (
@@ -643,6 +648,7 @@ export function ConfigPanel() {
                   )
                 }
               />
+              <span className="store-dot dot-indiegala" aria-hidden="true" />
               <span translate="no">IndieGala</span>
             </label>
             {igOn && (
@@ -699,6 +705,7 @@ export function ConfigPanel() {
                   )
                 }
               />
+              <span className="store-dot dot-prime" aria-hidden="true" />
               <span translate="no">Prime Gaming</span>
             </label>
             {primeOn && (
