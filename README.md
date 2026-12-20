@@ -2,6 +2,27 @@
 
 Stop missing weekly freebies. Free Games Claim runs in Chrome, Edge, Brave, Firefox, and Firefox for Android, checks the stores you already use, and claims 100%-off games with your existing browser logins. You don't hand over any passwords, and there's no account to create.
 
+## Screenshots
+
+### Full-tab dashboard
+
+![Free Games Claim full-tab dashboard showing a 3-column grid of free games](docs/screenshots/fulltab-games.png)
+
+### Toolbar popup
+
+<table>
+  <tr>
+    <td align="center"><img src="docs/screenshots/popup-games.png" width="320" alt="Toolbar popup Free Games tab" /><br /><sub>Free Games</sub></td>
+    <td align="center"><img src="docs/screenshots/popup-settings.png" width="320" alt="Toolbar popup Settings tab" /><br /><sub>Settings & login checks</sub></td>
+  </tr>
+</table>
+
+### Settings & Claimed archive
+
+![Free Games Claim full-tab Settings view](docs/screenshots/fulltab-settings.png)
+
+![Free Games Claim full-tab Claimed archive view](docs/screenshots/fulltab-claimed.png)
+
 ## Stores you can connect
 
 | Store | What it grabs |
