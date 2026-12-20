@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Free Games Claim</title>
+    <meta
+      name="description"
+      content="Automatically find and claim 100%-off free games from Epic Games Store, Steam, GOG, IndieGala, and Prime Gaming."
+    />
+    <style>
+      :root {
+        --bg: #0b0f17;
+        --card: #131b26;
+        --border: rgba(148, 163, 184, 0.16);
+        --ink: #f1f5f9;
+        --muted: #94a3b8;
+        --accent: #10b981;
+        --accent-bright: #34d399;
+        color-scheme: dark;
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+        color: var(--ink);
+        background:
+          radial-gradient(circle at 15% 0%, rgba(16, 185, 129, 0.14), transparent 42%),
+          radial-gradient(circle at 85% 15%, rgba(56, 189, 248, 0.08), transparent 40%),
+          var(--bg);
+        line-height: 1.55;
+      }
+      main {
+        max-width: 960px;
+        margin: 0 auto;
+        padding: 40px 20px 64px;
+      }
+      .banner {
+        display: block;
+        width: 100%;
+        border-radius: 16px;
+        border: 1px solid var(--border);
+        box-shadow: 0 24px 60px rgba(0, 0, 0, 0.48);
+      }
+      .actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        margin: 24px 0 32px;
+      }
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        height: 40px;
+        padding: 0 18px;
+        border-radius: 10px;
+        font-weight: 650;
+        font-size: 14px;
+        text-decoration: none;
+        border: 1px solid var(--border);
+        color: var(--ink);
+        background: var(--card);
+      }
+      .btn:hover { border-color: rgba(148, 163, 184, 0.34); }
+      .btn-primary {
+        background: var(--accent);
+        border-color: var(--accent-bright);
+        color: #042218;
+      }
+      .btn-primary:hover { background: var(--accent-bright); }
+      .intro {
+        color: var(--muted);
+        font-size: 16px;
+        max-width: 68ch;
+        margin: 0;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+        gap: 16px;
+        margin-top: 28px;
+      }
+      .grid img {
+        width: 100%;
+        display: block;
+        border-radius: 12px;
+        border: 1px solid var(--border);
+      }
+      footer {
+        margin-top: 40px;
+        padding-top: 20px;
+        border-top: 1px solid var(--border);
+        display: flex;
+        flex-wrap: wrap;
+        gap: 18px;
+        font-size: 13px;
+        color: var(--muted);
+      }
+      footer a { color: var(--accent-bright); text-decoration: none; }
+      footer a:hover { text-decoration: underline; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <img
+        class="banner"
+        src="screenshots/banner.png"
+        alt="Free Games Claim hero banner showing the browser popup on Epic Games Store"
+      />
+      <div class="actions">
+        <a class="btn btn-primary" href="https://github.com/ByteObsidian/free-games-claim/releases/latest">
+          Download Latest Release
+        </a>
+        <a class="btn" href="https://github.com/ByteObsidian/free-games-claim">
+          View Source on GitHub
+        </a>
+        <a class="btn" href="privacy.html">Privacy Policy</a>
+      </div>
+      <p class="intro">
+        Stop missing weekly freebies. Free Games Claim runs in Chrome, Edge, Brave, Firefox, and
+        Firefox for Android, checks the stores you already use, and claims 100%-off games with your
+        existing browser logins. No passwords, no accounts, and no tracking servers.
+      </p>
+      <div class="grid">
+        <img src="screenshots/card-schedule.png" alt="Pick the stores and the hour" />
+        <img src="screenshots/card-prime.png" alt="Prime Gaming goes where you choose" />
+        <img src="screenshots/card-upcoming.png" alt="See what is free now and next" />
+        <img src="screenshots/card-codes.png" alt="Keeps codes until you redeem them" />
+      </div>
+      <footer>
+        <span>GPL-3.0 open source</span>
+        <a href="privacy.html">Privacy Policy</a>
+        <a href="https://github.com/ByteObsidian/free-games-claim/issues">Report an issue</a>
+      </footer>
+    </main>
+  </body>
+</html>

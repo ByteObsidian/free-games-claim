@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Privacy Policy - Free Games Claim</title>
+    <meta
+      name="description"
+      content="Privacy policy for the Free Games Claim browser extension."
+    />
+    <style>
+      :root {
+        --bg: #0b0f17;
+        --card: #131b26;
+        --code-bg: #0d131d;
+        --border: rgba(148, 163, 184, 0.16);
+        --ink: #f1f5f9;
+        --muted: #94a3b8;
+        --accent-bright: #34d399;
+        color-scheme: dark;
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+        color: var(--ink);
+        background:
+          radial-gradient(circle at 12% 0%, rgba(16, 185, 129, 0.12), transparent 38%),
+          var(--bg);
+        line-height: 1.65;
+      }
+      main {
+        max-width: 760px;
+        margin: 0 auto;
+        padding: 40px 20px 64px;
+      }
+      .top-link {
+        display: inline-block;
+        margin-bottom: 20px;
+        color: var(--accent-bright);
+        text-decoration: none;
+        font-size: 14px;
+        font-weight: 600;
+      }
+      .top-link:hover { text-decoration: underline; }
+      article {
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 16px;
+        padding: 32px 30px;
+        box-shadow: 0 20px 56px rgba(0, 0, 0, 0.42);
+      }
+      h1 {
+        margin: 0 0 6px;
+        font-size: 30px;
+        letter-spacing: -0.02em;
+      }
+      .updated {
+        margin: 0 0 22px;
+        font-size: 13.5px;
+        color: var(--muted);
+      }
+      h2 {
+        margin: 28px 0 10px;
+        font-size: 19px;
+        letter-spacing: -0.01em;
+        color: #f8fafc;
+      }
+      p { margin: 0 0 12px; color: #cbd5e1; }
+      ul { margin: 8px 0 14px; padding-left: 20px; color: #cbd5e1; }
+      li { margin-bottom: 6px; }
+      code {
+        padding: 2px 6px;
+        border-radius: 6px;
+        background: var(--code-bg);
+        border: 1px solid var(--border);
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        font-size: 12.5px;
+        color: #e2e8f0;
+      }
+      a { color: var(--accent-bright); text-decoration: none; }
+      a:hover { text-decoration: underline; }
+      @media (max-width: 600px) {
+        article { padding: 24px 20px; }
+        h1 { font-size: 24px; }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <a class="top-link" href="./">&larr; Back to Free Games Claim</a>
+      <article>
+        <h1>Privacy Policy for Free Games Claim</h1>
+        <p class="updated"><strong>Last updated:</strong> December 21, 2026</p>
+
+        <p>
+          Free Games Claim doesn't collect, sell, or send your personal data to me or to any third
+          party. I don't run a backend server, analytics, crash reporting, or ads.
+        </p>
+
+        <h2>What stays on your device</h2>
+        <p>
+          Everything the extension saves lives inside your browser's local storage
+          (<code>browser.storage.local</code>):
+        </p>
+        <ul>
+          <li>
+            Your settings (enabled stores, check schedule, list-only mode, Steam skip rules, and
+            notification preference)
+          </li>
+          <li>Cached free-game listings and upcoming giveaways</li>
+          <li>Your claimed game history and pending promo codes</li>
+          <li>
+            Your Legacy Games email address, only if you type one into Settings for Prime Gaming
+            code redemption
+          </li>
+        </ul>
+        <p>
+          Nothing gets synced to an external database. If you uninstall Free Games Claim, your
+          browser clears its local storage.
+        </p>
+
+        <h2>How it talks to game stores</h2>
+        <p>
+          To check for giveaways, see if you're signed in, and claim 100%-off offers, the extension
+          sends requests directly from your browser to the store websites you turn on:
+        </p>
+        <ul>
+          <li>
+            <strong>Epic Games Store</strong> (<code>store.epicgames.com</code>,
+            <code>store-site-backend-static-ipv4.ak.epicgames.com</code>,
+            <code>egs-platform-service.store.epicgames.com</code>, and
+            <code>www.epicgames.com/id/api/*</code>)
+          </li>
+          <li>
+            <strong>Steam</strong> (<code>store.steampowered.com</code> and
+            <code>api.steampowered.com</code>)
+          </li>
+          <li><strong>GOG</strong> (<code>www.gog.com</code>)</li>
+          <li>
+            <strong>IndieGala</strong> (<code>freebies.indiegala.com</code> and
+            <code>www.indiegala.com</code>)
+          </li>
+          <li>
+            <strong>Prime Gaming / Amazon Luna</strong> (<code>gaming.amazon.com</code>,
+            <code>luna.amazon.com</code>, and regional <code>luna.amazon.*</code> hosts)
+          </li>
+          <li>
+            <strong>Microsoft Store</strong> (<code>account.microsoft.com</code> and
+            <code>www.microsoft.com/store/purchase/buynowui/*</code>)
+          </li>
+          <li>
+            <strong>Legacy Games</strong> (<code>legacygames.com</code> and
+            <code>promo.legacygames.com</code>)
+          </li>
+        </ul>
+        <p>
+          Those requests use the store sessions you're already signed into in your browser. The
+          extension never sees or asks for your passwords. If you enter a Legacy Games email
+          address, it's filled only on <code>promo.legacygames.com</code> when redeeming a Legacy
+          Games offer.
+        </p>
+        <p>
+          Each store has its own privacy policy covering how it handles requests from your browser.
+        </p>
+
+        <h2>Permissions explained</h2>
+        <ul>
+          <li>
+            <strong><code>storage</code>:</strong> Keeps your preferences, cached game lists,
+            history, and saved promo codes on your device.
+          </li>
+          <li>
+            <strong><code>tabs</code> and <code>scripting</code>:</strong> Opens store and
+            redemption pages in background tabs, reads login state on open Epic tabs, and runs
+            claiming or key-activation steps.
+          </li>
+          <li>
+            <strong><code>alarms</code>:</strong> Runs scheduled background checks and offline
+            retries.
+          </li>
+          <li>
+            <strong><code>declarativeNetRequestWithHostAccess</code>:</strong> Sets the
+            <code>Origin</code> header that Amazon Luna expects on background GraphQL requests.
+          </li>
+          <li>
+            <strong><code>notifications</code> (optional):</strong> Shows desktop alerts when new
+            free games show up, only after you turn notifications on.
+          </li>
+        </ul>
+
+        <h2>Report a bug</h2>
+        <p>
+          If you click <strong>Report an issue</strong>, the extension opens a GitHub issue form on
+          <code>github.com/ByteObsidian/free-games-claim</code>. Diagnostic lines scrub email
+          addresses and URL query strings before anything appears in the draft, and nothing is sent
+          until you review and submit it yourself.
+        </p>
+
+        <h2>Changes and contact</h2>
+        <p>
+          If anything in how Free Games Claim handles data changes, I'll update this page and the
+          date at the top.
+        </p>
+        <p>
+          Questions? Open an issue at
+          <a href="https://github.com/ByteObsidian/free-games-claim/issues"
+            >github.com/ByteObsidian/free-games-claim/issues</a
+          >.
+        </p>
+      </article>
+    </main>
+  </body>
+</html>
