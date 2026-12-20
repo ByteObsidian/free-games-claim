@@ -25,9 +25,11 @@ interface HeaderBarProps {
 export function HeaderBar({ onOpenHistory }: HeaderBarProps) {
   const counter = useLiveStorageValue('counter', 0) ?? 0;
   const isClaiming = useLiveStorageValue('isClaiming', false) === true;
+  const isCheckingOnly = useLiveStorageValue('isCheckingOnly', false) === true;
   const listOnly = useLiveStorageValue('listOnly', false) === true;
   const progress = useLiveStorageValue('claimProgress', null);
   const showPopout = !isFullTabOrAndroid();
+  const showCheckingState = listOnly || isCheckingOnly;
 
   const progressPct =
     progress && progress.total > 0
@@ -49,7 +51,7 @@ export function HeaderBar({ onOpenHistory }: HeaderBarProps) {
           </button>
           {isClaiming && (
             <span className="run-live-pill" role="status" aria-live="polite">
-              {formatRunStatus(listOnly, progress)}
+              {formatRunStatus(showCheckingState, progress)}
             </span>
           )}
         </p>
@@ -77,7 +79,9 @@ export function HeaderBar({ onOpenHistory }: HeaderBarProps) {
               ? 'Checking...'
               : 'Check now'
             : isClaiming
-              ? 'Claiming...'
+              ? isCheckingOnly
+                ? 'Checking...'
+                : 'Claiming...'
               : 'Claim now'}
         </button>
       </div>

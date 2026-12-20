@@ -181,6 +181,30 @@ describe('PopupApp WAI-ARIA tabs, progress bar, and store chips', () => {
     await flush();
     expect(tabSection.querySelectorAll('.owned-row')).toHaveLength(10);
   });
+
+  it('sends checkOnly message when clicking Check for new games and disables while running', async () => {
+    const sendSpy = vi
+      .spyOn(fakeBrowser.runtime, 'sendMessage')
+      .mockResolvedValue(undefined as never);
+
+    const view = mount(createElement(PopupApp));
+    await flush();
+
+    const checkBtn = view.querySelector<HTMLButtonElement>('.check-new-btn')!;
+    expect(checkBtn.textContent).toContain('Check for new games');
+    expect(checkBtn.disabled).toBe(false);
+
+    act(() => checkBtn.click());
+    expect(sendSpy).toHaveBeenCalledWith({ target: 'background', action: 'checkOnly' });
+
+    await act(async () => {
+      await writeStorage('isClaiming', true);
+      await writeStorage('isCheckingOnly', true);
+    });
+    await flush();
+    expect(checkBtn.disabled).toBe(true);
+    expect(checkBtn.textContent).toContain('Checking...');
+  });
 });
 
 describe('HistoryPanel search Escape guard, CSV export safety, and InfoPopover', () => {

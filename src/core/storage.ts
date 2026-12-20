@@ -50,6 +50,7 @@ export interface StorageSchema {
   counter: number;
   badgeSeenCounter: number | null;
   isClaiming: boolean;
+  isCheckingOnly: boolean;
   claimProgress: ClaimRunProgress | null;
   firstClaimAt: string | null;
   lastOpened: string | null;
@@ -140,6 +141,7 @@ export const STORAGE_DEFAULTS: {
   skipTags: [],
   counter: 0,
   isClaiming: false,
+  isCheckingOnly: false,
   claimProgress: null,
   epicGames: [],
   futureGames: [],

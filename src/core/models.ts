@@ -151,6 +151,7 @@ export interface ActivityEntry {
 
 export type RuntimeMessage =
   | { target: 'background'; action: 'claim' }
+  | { target: 'background'; action: 'checkOnly' }
   | { target: 'background'; action: 'retryEpicClaim' }
   | { target: 'background'; action: 'claimListedGame'; data: { platform: StoreId; link: string } }
   | { target: 'background'; action: 'updateActive' }

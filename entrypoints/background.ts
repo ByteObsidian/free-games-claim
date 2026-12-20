@@ -211,6 +211,10 @@ export default defineBackground(() => {
         void orchestrator.runFullCheck({ force: true, userStarted: true });
         return Promise.resolve(undefined);
 
+      case 'checkOnly':
+        void orchestrator.runFullCheck({ force: true, checkOnly: true, userStarted: true });
+        return Promise.resolve(undefined);
+
       case 'retryEpicClaim':
         void orchestrator.runFullCheck({ force: true, epicOnly: true, userStarted: true });
         return Promise.resolve(undefined);

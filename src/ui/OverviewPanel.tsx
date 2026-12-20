@@ -414,7 +414,14 @@ export function OverviewPanel({
   const lastCheckAt = useLiveStorageValue('lastCheckAt', null);
   const listOnly = useLiveStorageValue('listOnly', false) === true;
   const isClaiming = useLiveStorageValue('isClaiming', false) === true;
+  const isCheckingOnly = useLiveStorageValue('isCheckingOnly', false) === true;
   const pickable = usePickableStores();
+
+  function triggerCheckForNewGames() {
+    void browser.runtime
+      .sendMessage({ target: 'background', action: 'checkOnly' })
+      .catch(() => undefined);
+  }
 
   const skipAiFlag = useLiveStorageValue('skipAiDisclosed', false) === true;
   const skipMature = useLiveStorageValue('skipMature', false) === true;
@@ -478,8 +485,8 @@ export function OverviewPanel({
 
   return (
     <div className="panel-body">
-      {(lastCheckedLine || offers.length > 0) && (
-        <div className="overview-meta-bar">
+      <div className="overview-meta-bar">
+        <div className="overview-meta-left">
           {lastCheckedLine && (
             <p className="status-timestamp" role="status">
               {lastCheckedLine}
@@ -496,23 +503,47 @@ export function OverviewPanel({
             </div>
           )}
         </div>
-      )}
+        <button
+          type="button"
+          className="btn btn-ghost check-new-btn"
+          disabled={isClaiming}
+          onClick={triggerCheckForNewGames}
+        >
+          <VectorIcon name="refresh" size={12} />
+          <span>{isClaiming && (isCheckingOnly || listOnly) ? 'Checking...' : 'Check for new games'}</span>
+        </button>
+      </div>
 
       <PendingCodesSection />
 
       {offers.length === 0 && upcoming.length === 0 ? (
         <div className="empty-placeholder">
           <p>No free games listed yet.</p>
-          <button
-            type="button"
-            className="btn btn-accent"
-            disabled={isClaiming}
-            onClick={() =>
-              void browser.runtime.sendMessage({ target: 'background', action: 'claim' })
-            }
-          >
-            {listOnly ? 'Check stores now' : 'Claim free games now'}
-          </button>
+          <div className="empty-actions">
+            <button
+              type="button"
+              className="btn btn-accent"
+              disabled={isClaiming}
+              onClick={() =>
+                void browser.runtime.sendMessage({
+                  target: 'background',
+                  action: listOnly ? 'checkOnly' : 'claim',
+                })
+              }
+            >
+              {listOnly ? 'Check stores now' : 'Claim free games now'}
+            </button>
+            {!listOnly && (
+              <button
+                type="button"
+                className="btn btn-ghost"
+                disabled={isClaiming}
+                onClick={triggerCheckForNewGames}
+              >
+                Check only
+              </button>
+            )}
+          </div>
         </div>
       ) : (
         <>

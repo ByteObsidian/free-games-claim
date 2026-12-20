@@ -238,6 +238,7 @@ export class ClaimOrchestrator {
     const wasClaiming = await readStorage('isClaiming', false);
     if (wasClaiming) {
       await writeStorage('isClaiming', false);
+      await writeStorage('isCheckingOnly', false);
       await writeStorage('claimProgress', null);
       await appendActivity('Cleared unfinished run state after worker restart');
     }
@@ -388,6 +389,7 @@ export class ClaimOrchestrator {
   public async runFullCheck(options: {
     force?: boolean;
     epicOnly?: boolean;
+    checkOnly?: boolean;
     userStarted?: boolean;
     scheduledStamp?: boolean;
   } = {}): Promise<void> {
@@ -397,11 +399,13 @@ export class ClaimOrchestrator {
     const {
       force = false,
       epicOnly = false,
+      checkOnly = false,
       userStarted = false,
       scheduledStamp = false,
     } = options;
 
     await writeStorage('isClaiming', true);
+    await writeStorage('isCheckingOnly', checkOnly);
     await writeStorage('claimProgress', null);
     await this.refreshToolbarBadge();
     await this.syncRuntimeContentScripts();
@@ -413,10 +417,11 @@ export class ClaimOrchestrator {
       const granted = await readGrantedGroups();
       const initialListOnly = (await readStorage('listOnly', false)) === true;
       await appendActivity(
-        `Starting ${epicOnly ? 'Epic retry' : force ? 'manual' : 'scheduled'} run${initialListOnly ? ' (list only)' : ''}`,
+        `Starting ${checkOnly ? 'check for new games' : epicOnly ? 'Epic retry' : force ? 'manual' : 'scheduled'} run${initialListOnly && !checkOnly ? ' (list only)' : ''}`,
       );
 
-      const shouldClaimNow = async () => (await readStorage('listOnly', false)) !== true;
+      const shouldClaimNow = async () =>
+        !checkOnly && (await readStorage('listOnly', false)) !== true;
 
       if ((await readStorage('epicCheck', true)) !== false) {
         checkedCount++;
@@ -503,6 +508,7 @@ export class ClaimOrchestrator {
     } finally {
       this.isRunning = false;
       await writeStorage('isClaiming', false);
+      await writeStorage('isCheckingOnly', false);
       await writeStorage('claimProgress', null);
       await this.refreshToolbarBadge();
     }
