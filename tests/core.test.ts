@@ -10,7 +10,7 @@ import {
 } from '@/src/core/diagnostics.ts';
 import { ScheduleMode } from '@/src/core/models.ts';
 import {
-  applyOptionalHostPermissions,
+  applyStoreHostPermissions,
   hasAccessFor,
   originsForRequest,
   type AccessGroup,
@@ -25,32 +25,36 @@ beforeEach(() => {
   fakeBrowser.reset();
 });
 
-describe('Optional host permission manifest rules', () => {
+describe('Install-time store host permission manifest rules', () => {
   const baseManifest = {
     permissions: ['storage', 'tabs', 'scripting', 'alarms'],
     optional_permissions: ['notifications'],
     host_permissions: [
       'https://store.steampowered.com/*',
       'https://store-site-backend-static-ipv4.ak.epicgames.com/*',
-      'https://www.gog.com/*',
     ],
+    optional_host_permissions: ['https://www.gog.com/*'],
   };
 
-  it('keeps only Steam and Epic static API as required host_permissions in MV3 and excludes epicStore from optional_host_permissions', () => {
-    const mv3 = applyOptionalHostPermissions(baseManifest, 3);
-    expect(mv3.host_permissions).toEqual([
-      'https://store.steampowered.com/*',
-      'https://store-site-backend-static-ipv4.ak.epicgames.com/*',
-    ]);
-    expect(mv3.optional_host_permissions).toContain('https://www.gog.com/*');
-    expect(mv3.optional_host_permissions).not.toContain('https://store.epicgames.com/*');
+  it('places all store host origins into host_permissions in MV3 with no optional store hosts', () => {
+    const mv3 = applyStoreHostPermissions(baseManifest, 3);
+    expect(mv3.host_permissions).toContain('https://store.steampowered.com/*');
+    expect(mv3.host_permissions).toContain('https://store.epicgames.com/*');
+    expect(mv3.host_permissions).toContain('https://www.gog.com/*');
+    expect(mv3.host_permissions).toContain('https://freebies.indiegala.com/*');
+    expect(mv3.host_permissions).toContain('https://www.indiegala.com/*');
+    expect(mv3.host_permissions).toContain('https://luna.amazon.com/*');
+    expect(mv3.optional_host_permissions).toBeUndefined();
+    expect(mv3.optional_permissions).toEqual(['notifications']);
   });
 
-  it('places epicStore and all optional store origins into optional_permissions on MV2', () => {
-    const mv2 = applyOptionalHostPermissions(baseManifest, 2);
-    expect(mv2.optional_permissions).toContain('https://store.epicgames.com/*');
-    expect(mv2.optional_permissions).toContain('https://www.gog.com/*');
-    expect(mv2.optional_permissions).toContain('notifications');
+  it('places all store host origins into permissions on MV2 and keeps notifications optional', () => {
+    const mv2 = applyStoreHostPermissions(baseManifest, 2);
+    expect(mv2.permissions).toContain('https://store.epicgames.com/*');
+    expect(mv2.permissions).toContain('https://www.gog.com/*');
+    expect(mv2.permissions).toContain('https://freebies.indiegala.com/*');
+    expect(mv2.permissions).toContain('https://www.indiegala.com/*');
+    expect(mv2.optional_permissions).toEqual(['notifications']);
   });
 
   it('bundles all Prime-linked groups into one permission request when enabling Prime Gaming', () => {

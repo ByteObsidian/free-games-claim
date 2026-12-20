@@ -202,7 +202,7 @@ describe('HistoryPanel search Escape guard, CSV export safety, and InfoPopover',
 });
 
 describe('Optional permission flow and full-tab mode', () => {
-  it('shows Open in tab button and popup-close tip only in toolbar popup mode', async () => {
+  it('shows Open in tab button in popup mode and hides it in full-tab mode', async () => {
     const createTabSpy = vi
       .spyOn(fakeBrowser.tabs, 'create')
       .mockResolvedValue({ id: 42 } as never);
@@ -213,7 +213,7 @@ describe('Optional permission flow and full-tab mode', () => {
 
     const popoutBtn = popupView.querySelector<HTMLButtonElement>('.header-popout-btn');
     expect(popoutBtn).not.toBeNull();
-    expect(popupView.querySelector('.tab-tip-banner')).not.toBeNull();
+    expect(popupView.querySelector('.tab-tip-banner')).toBeNull();
 
     act(() => popoutBtn!.click());
     expect(createTabSpy).toHaveBeenCalledWith({
@@ -227,7 +227,42 @@ describe('Optional permission flow and full-tab mode', () => {
     const tabView = mount(createElement(PopupApp));
     await flush();
     expect(tabView.querySelector('.header-popout-btn')).toBeNull();
-    expect(tabView.querySelector('.tab-tip-banner')).toBeNull();
+  });
+
+  it('renders Logged in pill for signed-in platforms and checks Steam and open Epic tabs in recheckExternalSessions', async () => {
+    await writeStorage('steamLoggedIn', true);
+    await writeStorage('epicLoggedIn', true);
+    const view = mount(createElement(ConfigPanel));
+    await flush();
+
+    const okTags = [...view.querySelectorAll('.session-tag.is-ok')];
+    expect(okTags).toHaveLength(2);
+    expect(okTags.every((el) => el.textContent?.trim() === 'Logged in')).toBe(true);
+
+    act(() => root?.unmount());
+    container?.remove();
+    container = null;
+    root = null;
+
+    // Reset login states and verify background recheckExternalSessions detects Steam + open Epic tab
+    await writeStorage('steamLoggedIn', null);
+    await writeStorage('epicLoggedIn', null);
+    await writeStorage('loginRecheckAt', null);
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+      new Response('<div id="global_actions"><span id="account_pulldown">Me</span></div>', {
+        status: 200,
+      }),
+    );
+    vi.spyOn(fakeBrowser.tabs, 'query').mockResolvedValue([{ id: 7 }] as never);
+    vi.spyOn(fakeBrowser.scripting, 'executeScript').mockResolvedValue([
+      { result: true },
+    ] as never);
+
+    const orchestrator = new ClaimOrchestrator();
+    await orchestrator.recheckExternalSessions(true);
+
+    expect(await readStorage('steamLoggedIn', null)).toBe(true);
+    expect(await readStorage('epicLoggedIn', null)).toBe(true);
   });
 
   it('invokes browser.permissions.request synchronously on click and clears pendingAccessRequest on deny', async () => {

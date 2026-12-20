@@ -1120,16 +1120,6 @@ input[type='search']:focus-visible {
   border-radius: var(--radius-lg);
 }
 
-.tab-tip-banner {
-  padding: 8px 10px;
-  border: 1px solid var(--accent-border);
-  border-radius: var(--radius-md);
-  background: var(--accent-soft);
-  color: #cbd5e1;
-  font-size: 11.5px;
-  line-height: 1.4;
-}
-
 .toggle-line {
   display: flex;
   flex-wrap: wrap;
@@ -1256,13 +1246,22 @@ input[type='search']:focus-visible {
 }
 
 .session-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
   font-size: 11.5px;
   font-weight: 500;
   white-space: nowrap;
 }
 
 .session-tag.is-ok {
+  padding: 2px 7px;
+  border-radius: 999px;
+  border: 1px solid var(--accent-border);
+  background: var(--accent-soft);
   color: var(--accent-bright);
+  font-size: 11px;
+  font-weight: 600;
 }
 
 .session-tag.is-neutral {

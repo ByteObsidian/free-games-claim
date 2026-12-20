@@ -12,6 +12,7 @@ import {
 export const STEAM_FREE_SEARCH_URL =
   'https://store.steampowered.com/search/?sort_by=Price_ASC&maxprice=free&category1=998&specials=1&ndl=1';
 export const STEAM_USERDATA_URL = 'https://store.steampowered.com/dynamicstore/userdata/';
+export const STEAM_SESSION_PROBE_URL = 'https://store.steampowered.com/about/';
 export const STEAM_GET_ITEMS_URL =
   'https://api.steampowered.com/IStoreBrowseService/GetItems/v1/';
 export const STEAM_LOGIN_URL = 'https://store.steampowered.com/login/';
@@ -154,6 +155,28 @@ export function parseSteamOwnedAppIds(payload: unknown): Set<number> | null {
     return null;
   }
   return new Set<number>(arr);
+}
+
+export function parseSteamSessionHtml(html: string): boolean | null {
+  const root = parseHtml(html);
+  const globalActions = root.querySelector('#global_actions');
+  if (!globalActions) return null;
+  return Boolean(globalActions.querySelector('#account_pulldown'));
+}
+
+export async function probeSteamSession(
+  fetchImpl: typeof fetch = fetch,
+): Promise<boolean | null> {
+  try {
+    const res = await requestWithRetry(STEAM_SESSION_PROBE_URL, {
+      credentials: 'include',
+      fetchImpl,
+    });
+    if (!res.ok) return null;
+    return parseSteamSessionHtml(await res.text());
+  } catch {
+    return null;
+  }
 }
 
 export async function fetchSteamOwnedAppIds(

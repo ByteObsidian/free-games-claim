@@ -34,7 +34,6 @@ import {
   formatHealthBadgeLabel,
   formatHealthGuidance,
 } from './format.ts';
-import { isFullTabOrAndroid, openExtensionInTab } from './HeaderBar.tsx';
 import {
   useGrantedPermissions,
   useLiveStorageValue,
@@ -265,7 +264,12 @@ function StoreSessionBadge({
     );
   }
   if (state === true) {
-    return <span className="session-tag is-ok">Logged in</span>;
+    return (
+      <span className="session-tag is-ok" title="Signed in">
+        <VectorIcon name="check" size={11} />
+        <span>Logged in</span>
+      </span>
+    );
   }
   return (
     <a
@@ -273,6 +277,7 @@ function StoreSessionBadge({
       href={storeSignInUrl(store, regionalHost)}
       target="_blank"
       rel="noopener noreferrer"
+      title={state === false ? 'Signed out - click to sign in' : 'Click to sign in'}
     >
       Log in
     </a>
@@ -506,19 +511,6 @@ export function ConfigPanel() {
 
       <p className="section-eyebrow settings-eyebrow">Stores</p>
       <section className="settings-card" aria-label="Stores">
-        {!isFullTabOrAndroid() && (
-          <p className="tab-tip-banner">
-            Permission prompts close the toolbar popup automatically.{' '}
-            <button
-              type="button"
-              className="inline-action-btn"
-              onClick={openExtensionInTab}
-            >
-              Open in tab
-            </button>{' '}
-            to enable multiple stores at once.
-          </p>
-        )}
         {/* Steam */}
         <div className="store-block">
           <div className="store-row">

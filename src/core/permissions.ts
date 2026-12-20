@@ -187,17 +187,13 @@ export const RUNTIME_CONTENT_MATCHES: readonly string[] = [
   ...new Set(RUNTIME_SCRIPT_SPECS.flatMap((spec) => spec.matches)),
 ];
 
-export const ALL_OPTIONAL_ORIGINS: readonly string[] = [
+export const ALL_STORE_HOST_ORIGINS: readonly string[] = [
   ...new Set(Object.values(ACCESS_GROUP_ORIGINS).flat()),
 ];
 
-export const MV3_OPTIONAL_ORIGINS: readonly string[] = [
-  ...new Set(
-    ALL_ACCESS_GROUPS.filter((group) => !MV2_ONLY_GROUPS.has(group)).flatMap(
-      (group) => ACCESS_GROUP_ORIGINS[group],
-    ),
-  ),
-];
+export const ALL_OPTIONAL_ORIGINS: readonly string[] = ALL_STORE_HOST_ORIGINS;
+
+export const MV3_OPTIONAL_ORIGINS: readonly string[] = [];
 
 export interface ManifestPermissionSlice {
   permissions?: string[];
@@ -207,32 +203,33 @@ export interface ManifestPermissionSlice {
   [key: string]: unknown;
 }
 
-export function applyOptionalHostPermissions<T extends ManifestPermissionSlice>(
+export function applyStoreHostPermissions<T extends ManifestPermissionSlice>(
   manifest: T,
   manifestVersion: 2 | 3,
 ): T & ManifestPermissionSlice {
-  const stripSet = new Set<string>([...ALL_OPTIONAL_ORIGINS, ...RUNTIME_CONTENT_MATCHES]);
+  const stripSet = new Set<string>([...ALL_STORE_HOST_ORIGINS, ...RUNTIME_CONTENT_MATCHES]);
 
   if (manifestVersion === 3) {
-    const hostPermissions = (manifest.host_permissions ?? []).filter((entry) => !stripSet.has(entry));
-    const optionalHosts = [
-      ...new Set([...(manifest.optional_host_permissions ?? []), ...MV3_OPTIONAL_ORIGINS]),
-    ];
+    const baseHosts = (manifest.host_permissions ?? []).filter((entry) => !stripSet.has(entry));
+    const optionalHosts = (manifest.optional_host_permissions ?? []).filter(
+      (entry) => !stripSet.has(entry),
+    );
+    const { optional_host_permissions: _omitted, ...rest } = manifest;
     return {
-      ...manifest,
-      host_permissions: hostPermissions,
-      optional_host_permissions: optionalHosts,
-    };
+      ...rest,
+      host_permissions: [...new Set([...baseHosts, ...ALL_STORE_HOST_ORIGINS])],
+      ...(optionalHosts.length > 0 ? { optional_host_permissions: optionalHosts } : {}),
+    } as T & ManifestPermissionSlice;
   }
 
-  const permissions = (manifest.permissions ?? []).filter((entry) => !stripSet.has(entry));
-  const optionalPermissions = [
-    ...new Set([...(manifest.optional_permissions ?? []), ...ALL_OPTIONAL_ORIGINS]),
-  ];
+  const basePerms = (manifest.permissions ?? []).filter((entry) => !stripSet.has(entry));
+  const optionalPerms = (manifest.optional_permissions ?? []).filter(
+    (entry) => !stripSet.has(entry),
+  );
   return {
     ...manifest,
-    permissions,
-    optional_permissions: optionalPermissions,
+    permissions: [...new Set([...basePerms, ...ALL_STORE_HOST_ORIGINS])],
+    optional_permissions: optionalPerms,
   };
 }
 

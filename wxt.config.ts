@@ -2,7 +2,7 @@ import { copyFile, rm } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { defineConfig } from 'wxt';
-import { applyOptionalHostPermissions } from './src/core/permissions.ts';
+import { applyStoreHostPermissions } from './src/core/permissions.ts';
 
 interface FirefoxSettings {
   id: string;
@@ -66,13 +66,14 @@ export default defineConfig({
       await rm(tempCopy, { force: true });
     },
     'build:manifestGenerated': (wxt, manifest) => {
-      Object.assign(
-        manifest,
-        applyOptionalHostPermissions(
-          manifest as Record<string, unknown>,
-          wxt.config.manifestVersion,
-        ),
+      const nextManifest = applyStoreHostPermissions(
+        manifest as Record<string, unknown>,
+        wxt.config.manifestVersion,
       );
+      if (nextManifest.optional_host_permissions === undefined) {
+        delete (manifest as Record<string, unknown>).optional_host_permissions;
+      }
+      Object.assign(manifest, nextManifest);
     },
   },
 });

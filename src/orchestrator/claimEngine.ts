@@ -107,6 +107,7 @@ import {
   evaluateSkipRules,
   fetchSteamOwnedAppIds,
   parseSteamSearchHtml,
+  probeSteamSession,
   STEAM_FREE_SEARCH_URL,
 } from '@/src/stores/steam/catalog.ts';
 
@@ -624,8 +625,8 @@ export class ClaimOrchestrator {
       }
 
       const parsed = parseSteamSearchHtml(await res.text());
-      if (parsed.loggedIn === true) {
-        await writeStorage('steamLoggedIn', true);
+      if (parsed.loggedIn !== null) {
+        await writeStorage('steamLoggedIn', parsed.loggedIn);
       }
 
       const prevGames = (await readStorage('steamGames', [])) ?? [];
@@ -1349,39 +1350,90 @@ export class ClaimOrchestrator {
     });
   }
 
-  public async recheckExternalSessions(): Promise<void> {
+  private async probeOpenEpicTabs(): Promise<boolean | null> {
+    if (!browser.tabs?.query || !browser.scripting?.executeScript) return null;
+    try {
+      const tabs = await browser.tabs.query({
+        url: ['https://store.epicgames.com/*', 'https://www.epicgames.com/store/*'],
+      });
+      for (const tab of tabs) {
+        if (tab.id == null) continue;
+        try {
+          const results = await browser.scripting.executeScript({
+            target: { tabId: tab.id },
+            func: () => {
+              const nav = document.querySelector('egs-navigation');
+              const attr = nav?.getAttribute('isloggedin');
+              return attr === 'true' ? true : attr === 'false' ? false : null;
+            },
+          });
+          const val = results?.[0]?.result;
+          if (val === true || val === false) return val;
+        } catch {
+          // Tab may still be loading or discarded
+        }
+      }
+      return null;
+    } catch {
+      return null;
+    }
+  }
+
+  public async recheckExternalSessions(force = false): Promise<void> {
     if (this.isRunning) return;
+    const steamOn = (await readStorage('steamCheck', true)) !== false;
+    const epicOn = (await readStorage('epicCheck', true)) !== false;
+    const gogOn = (await readStorage('gogCheck', false)) === true;
+    const igOn = (await readStorage('indieGalaCheck', false)) === true;
+    const primeOn = (await readStorage('primeGamingCheck', false)) === true;
+
+    const steamCur = await readStorage('steamLoggedIn', null);
+    const epicCur = await readStorage('epicLoggedIn', null);
+    const gogCur = await readStorage('gogLoggedIn', null);
+    const igCur = await readStorage('indieGalaLoggedIn', null);
+    const primeCur = await readStorage('primeGamingLoggedIn', null);
+
+    const anyUnchecked =
+      (steamOn && steamCur === null) ||
+      (epicOn && epicCur === null) ||
+      (gogOn && gogCur === null) ||
+      (igOn && igCur === null) ||
+      (primeOn && primeCur === null);
+
     const lastRecheck = await readStorage('loginRecheckAt', null);
-    if (lastRecheck && Date.now() - Date.parse(lastRecheck) < 2 * 60_000) return;
+    const cooldownMs = anyUnchecked ? 10_000 : 2 * 60_000;
+    if (!force && lastRecheck && Date.now() - Date.parse(lastRecheck) < cooldownMs) return;
     await writeStorage('loginRecheckAt', new Date().toISOString());
 
     const granted = await readGrantedGroups();
 
-    if (
-      (await readStorage('gogCheck', false)) === true &&
-      hasAccessFor('gogCheck', granted) &&
-      (await readStorage('gogLoggedIn', null)) !== true
-    ) {
+    if (steamOn && (force || steamCur !== true)) {
+      const steamState = await probeSteamSession().catch(() => null);
+      if (steamState !== null) {
+        await writeStorage('steamLoggedIn', steamState);
+      }
+    }
+
+    if (epicOn && (force || epicCur !== true)) {
+      const epicTabState = await this.probeOpenEpicTabs();
+      if (epicTabState !== null) {
+        await writeStorage('epicLoggedIn', epicTabState);
+      }
+    }
+
+    if (gogOn && hasAccessFor('gogCheck', granted) && (force || gogCur !== true)) {
       const probe = await probeGogSession().catch(() => null);
       if (probe?.loggedIn === true) await writeStorage('gogLoggedIn', true);
     }
 
-    if (
-      (await readStorage('indieGalaCheck', false)) === true &&
-      hasAccessFor('indieGalaCheck', granted) &&
-      (await readStorage('indieGalaLoggedIn', null)) !== true
-    ) {
+    if (igOn && hasAccessFor('indieGalaCheck', granted) && (force || igCur !== true)) {
       const cat = await fetchIndieGalaCatalog().catch(() => null);
       if (cat?.loggedIn === true) await writeStorage('indieGalaLoggedIn', true);
     }
 
-    if (
-      (await readStorage('primeGamingCheck', false)) === true &&
-      hasAccessFor('primeGamingCheck', granted)
-    ) {
-      const loggedIn = await readStorage('primeGamingLoggedIn', null);
+    if (primeOn && hasAccessFor('primeGamingCheck', granted)) {
       const hasPrime = await readStorage('primeGamingHasPrime', null);
-      if (loggedIn !== true || hasPrime === false) {
+      if (force || primeCur !== true || hasPrime === false) {
         await this.recheckPrimeSessionOnly(granted);
       }
     }

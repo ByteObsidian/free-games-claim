@@ -43,6 +43,14 @@ export function PopupApp() {
       .catch(() => undefined);
   }, []);
 
+  useEffect(() => {
+    if (activeTab === PopupTab.Settings) {
+      browser.runtime
+        .sendMessage({ target: 'background', action: 'recheckLogins' })
+        .catch(() => undefined);
+    }
+  }, [activeTab]);
+
   function onTablistKeyDown(e: KeyboardEvent<HTMLDivElement>) {
     const idx = Math.max(0, TAB_SEQUENCE.indexOf(activeTab));
     const isRtl = document.documentElement.dir === 'rtl';

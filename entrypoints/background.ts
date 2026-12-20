@@ -191,8 +191,14 @@ export default defineBackground(() => {
         }
       })();
     }
-    if ('primeGamingCheck' in changes && changes.primeGamingCheck.newValue === true) {
-      void orchestrator.recheckPrimeSessionOnly();
+    if (
+      ('primeGamingCheck' in changes && changes.primeGamingCheck.newValue === true) ||
+      ('steamCheck' in changes && changes.steamCheck.newValue === true) ||
+      ('epicCheck' in changes && changes.epicCheck.newValue === true) ||
+      ('gogCheck' in changes && changes.gogCheck.newValue === true) ||
+      ('indieGalaCheck' in changes && changes.indieGalaCheck.newValue === true)
+    ) {
+      void orchestrator.recheckExternalSessions(true);
     }
   });
 
