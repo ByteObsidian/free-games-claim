@@ -326,6 +326,7 @@ export function ConfigPanel() {
   const perms = useGrantedPermissions();
   const [hasNotifPerm, setHasNotifPerm] = useState(false);
   const [notifDenied, setNotifDenied] = useState(false);
+  const [checkingLogins, setCheckingLogins] = useState(false);
 
   useEffect(() => {
     const syncNotifPerm = () => {
@@ -517,13 +518,17 @@ export function ConfigPanel() {
           <button
             type="button"
             className="inline-action-btn refresh-logins-btn"
-            onClick={() =>
+            disabled={checkingLogins}
+            onClick={() => {
+              setCheckingLogins(true);
               void browser.runtime
-                .sendMessage({ target: 'background', action: 'recheckLogins' })
+                .sendMessage({ target: 'background', action: 'recheckLogins', force: true })
                 .catch(() => undefined)
-            }
+                .finally(() => setCheckingLogins(false));
+            }}
           >
-            <VectorIcon name="refresh" size={11} /> Check logins
+            <VectorIcon name="refresh" size={11} />{' '}
+            {checkingLogins ? 'Checking...' : 'Check logins'}
           </button>
         </div>
         <section className="settings-card" aria-label="Stores">

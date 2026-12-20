@@ -224,8 +224,7 @@ export default defineBackground(() => {
         return syncAlarms();
 
       case 'recheckLogins':
-        void orchestrator.recheckExternalSessions();
-        return Promise.resolve(undefined);
+        return orchestrator.recheckExternalSessions(msg.force === true);
 
       case 'closeTab':
         return orchestrator.closeClaimTab(sender.tab?.id, sender.tab?.active);

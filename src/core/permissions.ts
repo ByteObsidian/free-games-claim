@@ -34,7 +34,7 @@ export const BASE_GROUP_ORIGINS: Record<BaseAccessGroup, readonly string[]> = {
     'https://www.microsoft.com/store/purchase/buynowui/*',
   ],
   legacyGames: ['https://legacygames.com/*', 'https://promo.legacygames.com/*'],
-  epicStore: ['https://store.epicgames.com/*'],
+  epicStore: ['https://store.epicgames.com/*', 'https://www.epicgames.com/id/api/*'],
   epicMobile: ['https://egs-platform-service.store.epicgames.com/*'],
   steamApi: ['https://api.steampowered.com/*'],
 };

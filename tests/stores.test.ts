@@ -2,10 +2,12 @@ import { describe, expect, it } from 'vitest';
 import {
   epicProductKey,
   epicRetryCooldownMs,
+  isEpicAccountAuthenticated,
   optimizeCardArtUrl,
   parseEpicMobileDiscover,
   parseEpicPromotionsPayload,
   parseEpicSalesPage,
+  probeEpicSession,
 } from '@/src/stores/epic/catalog.ts';
 import {
   classifyEpicProductPage,
@@ -98,6 +100,18 @@ describe('Epic Games catalog, multi-language page states, and zero-price checkou
     );
     expect(parsed.upcoming).toHaveLength(1);
     expect(parsed.upcoming[0].future).toBe(true);
+  });
+
+  it('probes Epic session via id/api/account safely across 200 JSON and 401 responses', async () => {
+    expect(isEpicAccountAuthenticated({ id: 'abc123', displayName: 'Player' })).toBe(true);
+    expect(isEpicAccountAuthenticated({ account: { accountId: 'xyz' } })).toBe(true);
+    expect(isEpicAccountAuthenticated({})).toBe(false);
+    expect(
+      await probeEpicSession(
+        async () => new Response(JSON.stringify({ id: 'abc123', displayName: 'Player' }), { status: 200 }),
+      ),
+    ).toBe(true);
+    expect(await probeEpicSession(async () => new Response('', { status: 401 }))).toBe(false);
   });
 
   it('filters 100%-off GraphQL sales to paid base games/bundles, excluding mobile slugs and marking country blacklists', () => {

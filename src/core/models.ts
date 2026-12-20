@@ -155,7 +155,7 @@ export type RuntimeMessage =
   | { target: 'background'; action: 'claimListedGame'; data: { platform: StoreId; link: string } }
   | { target: 'background'; action: 'updateActive' }
   | { target: 'background'; action: 'updateFrequency' }
-  | { target: 'background'; action: 'recheckLogins' }
+  | { target: 'background'; action: 'recheckLogins'; force?: boolean }
   | { target: 'background'; action: 'closeTab' }
   | { target: 'background'; action: 'bringTabToFront' }
   | { target: 'background'; action: 'showStalledCheckout' }

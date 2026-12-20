@@ -49,7 +49,7 @@ npm install
 
 - `storage`, `alarms`, `tabs`, `scripting`: Store preferences, schedule background checks, and run store claim scripts in background tabs.
 - `declarativeNetRequestWithHostAccess`: Sets the required `Origin` header on background Amazon Luna GraphQL requests.
-- All supported store hosts (`store.steampowered.com`, `api.steampowered.com`, `store.epicgames.com`, `store-site-backend-static-ipv4.ak.epicgames.com`, `egs-platform-service.store.epicgames.com`, `www.gog.com`, `freebies.indiegala.com`, `www.indiegala.com`, `gaming.amazon.com`, `luna.amazon.com`, regional Amazon Luna domains, `account.microsoft.com`, `www.microsoft.com/store/purchase/buynowui/*`, `legacygames.com`, and `promo.legacygames.com`) are requested at install time so toggling stores never triggers a mid-popup permission prompt that closes the browser popup.
+- All supported store hosts (`store.steampowered.com`, `api.steampowered.com`, `store.epicgames.com`, `www.epicgames.com/id/api/*`, `store-site-backend-static-ipv4.ak.epicgames.com`, `egs-platform-service.store.epicgames.com`, `www.gog.com`, `freebies.indiegala.com`, `www.indiegala.com`, `gaming.amazon.com`, `luna.amazon.com`, regional Amazon Luna domains, `account.microsoft.com`, `www.microsoft.com/store/purchase/buynowui/*`, `legacygames.com`, and `promo.legacygames.com`) are requested at install time so toggling stores never triggers a mid-popup permission prompt that closes the browser popup.
 - `notifications` remains an optional permission requested only when you enable desktop notifications.
 
 ## License

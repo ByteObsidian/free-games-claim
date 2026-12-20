@@ -66,6 +66,7 @@ import {
   fetchEpicCuratedFeed,
   loadEpicExtraSources,
   mergeEpicCatalog,
+  probeEpicSession,
   withEpicLocaleParam,
 } from '@/src/stores/epic/catalog.ts';
 import {
@@ -1418,6 +1419,11 @@ export class ClaimOrchestrator {
       const epicTabState = await this.probeOpenEpicTabs();
       if (epicTabState !== null) {
         await writeStorage('epicLoggedIn', epicTabState);
+      } else {
+        const epicApiState = await probeEpicSession().catch(() => null);
+        if (epicApiState === true) {
+          await writeStorage('epicLoggedIn', true);
+        }
       }
     }
 

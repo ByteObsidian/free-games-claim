@@ -15,6 +15,7 @@ export const EPIC_GRAPHQL_URL = 'https://store.epicgames.com/graphql';
 export const EPIC_MOBILE_DISCOVER_URL =
   'https://egs-platform-service.store.epicgames.com/api/v2/public/discover/home';
 export const EPIC_LOGIN_URL = 'https://www.epicgames.com/id/login';
+export const EPIC_ACCOUNT_SESSION_URL = 'https://www.epicgames.com/id/api/account';
 
 const MOBILE_SLUG_REGEX = /-(?:android|ios)-[0-9a-f]{6}$/i;
 const PRODUCT_KEY_REGEX = /\/(p|bundle)\/([^/?#]+)/i;
@@ -543,4 +544,40 @@ export async function loadEpicExtraSources(options: {
   }
 
   return { extras, errors };
+}
+
+function hasEpicIdentityFields(record: Record<string, unknown>): boolean {
+  const hasStr = (v: unknown) => typeof v === 'string' && v.trim().length > 0;
+  return hasStr(record.id) || hasStr(record.accountId) || hasStr(record.displayName);
+}
+
+export function isEpicAccountAuthenticated(payload: unknown): boolean {
+  if (!payload || typeof payload !== 'object') return false;
+  const record = payload as Record<string, unknown>;
+  if (hasEpicIdentityFields(record)) return true;
+  if (record.account && typeof record.account === 'object') {
+    return hasEpicIdentityFields(record.account as Record<string, unknown>);
+  }
+  return false;
+}
+
+export async function probeEpicSession(
+  fetchImpl: typeof fetch = fetch,
+): Promise<boolean | null> {
+  try {
+    const res = await requestWithRetry(EPIC_ACCOUNT_SESSION_URL, {
+      credentials: 'include',
+      headers: { Accept: 'application/json' },
+      timeoutMs: 12_000,
+      retryDelaysMs: [],
+      fetchImpl,
+    });
+    if (res.status === 401) return false;
+    if (!res.ok) return null;
+    const text = (await res.text()).trim();
+    if (!text) return false;
+    return isEpicAccountAuthenticated(JSON.parse(text));
+  } catch {
+    return null;
+  }
 }

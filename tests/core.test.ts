@@ -40,6 +40,7 @@ describe('Install-time store host permission manifest rules', () => {
     const mv3 = applyStoreHostPermissions(baseManifest, 3);
     expect(mv3.host_permissions).toContain('https://store.steampowered.com/*');
     expect(mv3.host_permissions).toContain('https://store.epicgames.com/*');
+    expect(mv3.host_permissions).toContain('https://www.epicgames.com/id/api/*');
     expect(mv3.host_permissions).toContain('https://www.gog.com/*');
     expect(mv3.host_permissions).toContain('https://freebies.indiegala.com/*');
     expect(mv3.host_permissions).toContain('https://www.indiegala.com/*');
