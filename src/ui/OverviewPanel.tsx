@@ -505,12 +505,21 @@ export function OverviewPanel({
         </div>
         <button
           type="button"
-          className="btn btn-ghost check-new-btn"
+          className={`btn-icon-only check-new-btn${isClaiming && (isCheckingOnly || listOnly) ? ' is-spinning' : ''}`}
           disabled={isClaiming}
+          title={
+            isClaiming && (isCheckingOnly || listOnly)
+              ? 'Checking for new games...'
+              : 'Check for new games'
+          }
+          aria-label={
+            isClaiming && (isCheckingOnly || listOnly)
+              ? 'Checking for new games...'
+              : 'Check for new games'
+          }
           onClick={triggerCheckForNewGames}
         >
-          <VectorIcon name="refresh" size={12} />
-          <span>{isClaiming && (isCheckingOnly || listOnly) ? 'Checking...' : 'Check for new games'}</span>
+          <VectorIcon name="refresh" size={13} />
         </button>
       </div>
 

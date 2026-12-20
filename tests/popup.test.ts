@@ -191,7 +191,7 @@ describe('PopupApp WAI-ARIA tabs, progress bar, and store chips', () => {
     await flush();
 
     const checkBtn = view.querySelector<HTMLButtonElement>('.check-new-btn')!;
-    expect(checkBtn.textContent).toContain('Check for new games');
+    expect(checkBtn.getAttribute('aria-label')).toBe('Check for new games');
     expect(checkBtn.disabled).toBe(false);
 
     act(() => checkBtn.click());
@@ -203,7 +203,8 @@ describe('PopupApp WAI-ARIA tabs, progress bar, and store chips', () => {
     });
     await flush();
     expect(checkBtn.disabled).toBe(true);
-    expect(checkBtn.textContent).toContain('Checking...');
+    expect(checkBtn.getAttribute('aria-label')).toBe('Checking for new games...');
+    expect(checkBtn.classList.contains('is-spinning')).toBe(true);
   });
 });
 

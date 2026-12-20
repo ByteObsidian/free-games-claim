@@ -506,29 +506,36 @@ input[type='search']:focus-visible {
 
 .overview-meta-bar {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
 }
 
 .overview-meta-left {
+  flex: 1;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: 6px 8px;
   min-width: 0;
 }
 
 .check-new-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
+  flex: none;
+  width: 26px;
   height: 26px;
-  padding: 0 9px;
-  font-size: 11.5px;
-  border-radius: 999px;
-  white-space: nowrap;
+  border-radius: 7px;
+}
+
+.check-new-btn.is-spinning svg {
+  animation: spin-refresh 0.9s linear infinite;
+}
+
+@keyframes spin-refresh {
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 .empty-actions {
