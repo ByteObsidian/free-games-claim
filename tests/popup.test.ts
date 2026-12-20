@@ -2,9 +2,10 @@ import { act, createElement } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fakeBrowser } from 'wxt/testing';
-import { StoreId } from '@/src/core/models.ts';
-import { writeStorage } from '@/src/core/storage.ts';
-import { InfoPopover } from '@/src/ui/ConfigPanel.tsx';
+import { PopupTab, StoreId } from '@/src/core/models.ts';
+import { readStorage, writeStorage } from '@/src/core/storage.ts';
+import { ClaimOrchestrator } from '@/src/orchestrator/claimEngine.ts';
+import { ConfigPanel, InfoPopover } from '@/src/ui/ConfigPanel.tsx';
 import { buildHistoryCsv } from '@/src/ui/format.ts';
 import { HistoryPanel } from '@/src/ui/HistoryPanel.tsx';
 import { PopupApp } from '@/src/ui/PopupApp.tsx';
@@ -43,6 +44,7 @@ afterEach(() => {
   container = null;
   root = null;
   document.documentElement.dir = 'ltr';
+  document.documentElement.classList.remove('full-tab', 'android');
   vi.restoreAllMocks();
 });
 
@@ -196,5 +198,81 @@ describe('HistoryPanel search Escape guard, CSV export safety, and InfoPopover',
       );
     });
     expect(trigger.getAttribute('aria-expanded')).toBe('false');
+  });
+});
+
+describe('Optional permission flow and full-tab mode', () => {
+  it('shows Open in tab button and popup-close tip only in toolbar popup mode', async () => {
+    const createTabSpy = vi
+      .spyOn(fakeBrowser.tabs, 'create')
+      .mockResolvedValue({ id: 42 } as never);
+    await writeStorage('activeTab', PopupTab.Settings);
+
+    const popupView = mount(createElement(PopupApp));
+    await flush();
+
+    const popoutBtn = popupView.querySelector<HTMLButtonElement>('.header-popout-btn');
+    expect(popoutBtn).not.toBeNull();
+    expect(popupView.querySelector('.tab-tip-banner')).not.toBeNull();
+
+    act(() => popoutBtn!.click());
+    expect(createTabSpy).toHaveBeenCalledWith({
+      url: expect.stringContaining('/popup.html?view=tab'),
+    });
+
+    act(() => root?.unmount());
+    container?.remove();
+
+    document.documentElement.classList.add('full-tab');
+    const tabView = mount(createElement(PopupApp));
+    await flush();
+    expect(tabView.querySelector('.header-popout-btn')).toBeNull();
+    expect(tabView.querySelector('.tab-tip-banner')).toBeNull();
+  });
+
+  it('invokes browser.permissions.request synchronously on click and clears pendingAccessRequest on deny', async () => {
+    const reqSpy = vi
+      .spyOn(fakeBrowser.permissions, 'request')
+      .mockResolvedValue(false);
+
+    const view = mount(createElement(ConfigPanel));
+    await flush();
+
+    const indieGalaInput = [...view.querySelectorAll<HTMLInputElement>('input[type="checkbox"]')].find(
+      (el) => el.closest('label')?.textContent?.trim() === 'IndieGala',
+    )!;
+    expect(indieGalaInput).toBeDefined();
+
+    act(() => indieGalaInput.click());
+    // Must be called synchronously inside the click handler (before awaiting storage I/O)
+    expect(reqSpy).toHaveBeenCalledTimes(1);
+    await flush();
+    expect(await readStorage('pendingAccessRequest', null)).toBeNull();
+    expect(view.textContent).toContain('Site permission denied');
+  });
+
+  it('enables IndieGala and wheel check in background after popup closed and user clicked Allow', async () => {
+    vi.spyOn(fakeBrowser.permissions, 'contains').mockImplementation(
+      async (query: { origins?: string[] }) => {
+        const origins = query.origins ?? [];
+        return origins.some((o: string) => o.includes('indiegala.com'));
+      },
+    );
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+      new Response('<div class="header-top-user"><span>Player</span></div>', { status: 200 }),
+    );
+
+    await writeStorage('pendingAccessRequest', {
+      toggle: 'indieGalaCheck',
+      requestedAt: Date.now(),
+    });
+
+    const orchestrator = new ClaimOrchestrator();
+    await orchestrator.completePendingPermissionToggle();
+
+    expect(await readStorage('indieGalaCheck', false)).toBe(true);
+    expect(await readStorage('indieGalaWheelCheck', false)).toBe(true);
+    expect(await readStorage('indieGalaLoggedIn', null)).toBe(true);
+    expect(await readStorage('pendingAccessRequest', null)).toBeNull();
   });
 });

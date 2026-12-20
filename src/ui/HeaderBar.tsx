@@ -1,6 +1,21 @@
 import { browser } from 'wxt/browser';
 import { formatRunStatus } from './format.ts';
 import { useLiveStorageValue } from './hooks.ts';
+import { VectorIcon } from './Icons.tsx';
+
+export function isFullTabOrAndroid(): boolean {
+  if (typeof document === 'undefined') return false;
+  return (
+    document.documentElement.classList.contains('full-tab') ||
+    document.documentElement.classList.contains('android') ||
+    new URLSearchParams(location.search).get('view') === 'tab'
+  );
+}
+
+export function openExtensionInTab(): void {
+  const url = browser.runtime.getURL('/popup.html?view=tab');
+  void browser.tabs.create({ url });
+}
 
 interface HeaderBarProps {
   onOpenHistory: () => void;
@@ -11,6 +26,7 @@ export function HeaderBar({ onOpenHistory }: HeaderBarProps) {
   const isClaiming = useLiveStorageValue('isClaiming', false) === true;
   const listOnly = useLiveStorageValue('listOnly', false) === true;
   const progress = useLiveStorageValue('claimProgress', null);
+  const showPopout = !isFullTabOrAndroid();
 
   const progressPct =
     progress && progress.total > 0
@@ -37,20 +53,33 @@ export function HeaderBar({ onOpenHistory }: HeaderBarProps) {
           )}
         </p>
       </div>
-      <button
-        type="button"
-        className="btn btn-accent header-run-btn"
-        disabled={isClaiming}
-        onClick={triggerManualRun}
-      >
-        {listOnly
-          ? isClaiming
-            ? 'Checking...'
-            : 'Check now'
-          : isClaiming
-            ? 'Claiming...'
-            : 'Claim now'}
-      </button>
+      <div className="header-actions">
+        {showPopout && (
+          <button
+            type="button"
+            className="btn-icon-only header-popout-btn"
+            title="Open in tab"
+            aria-label="Open extension in a full tab"
+            onClick={openExtensionInTab}
+          >
+            <VectorIcon name="external" size={14} />
+          </button>
+        )}
+        <button
+          type="button"
+          className="btn btn-accent header-run-btn"
+          disabled={isClaiming}
+          onClick={triggerManualRun}
+        >
+          {listOnly
+            ? isClaiming
+              ? 'Checking...'
+              : 'Check now'
+            : isClaiming
+              ? 'Claiming...'
+              : 'Claim now'}
+        </button>
+      </div>
       {isClaiming && (
         <span
           className={`header-progress-track${progressPct === null ? ' is-indeterminate' : ''}`}

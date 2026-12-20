@@ -1665,6 +1665,11 @@ export class ClaimOrchestrator {
         await writeStorage(toggle as never, true as never);
         if (toggle === 'indieGalaCheck') {
           await writeStorage('indieGalaWheelCheck', true);
+          const cat = await fetchIndieGalaCatalog().catch(() => null);
+          if (cat?.loggedIn === true) await writeStorage('indieGalaLoggedIn', true);
+        } else if (toggle === 'gogCheck') {
+          const probe = await probeGogSession().catch(() => null);
+          if (probe?.loggedIn === true) await writeStorage('gogLoggedIn', true);
         } else if (toggle === 'primeGamingCheck') {
           if ((await readStorage('epicCheck', true)) !== false) {
             await writeStorage('primeGamingClaimEpic', true);

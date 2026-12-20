@@ -12,6 +12,7 @@ import {
 } from '@/src/core/permissions.ts';
 import {
   readStorage,
+  removeStorage,
   subscribeStorage,
   writeStorage,
   type StorageSchema,
@@ -153,21 +154,28 @@ export function useGrantedPermissions() {
         setter(true);
         return;
       }
+      // Record the pending toggle without awaiting before permissions.request()
+      // so browsers never drop transient user gesture activation.
+      const savePending = writeStorage('pendingAccessRequest', {
+        toggle,
+        requestedAt: Date.now(),
+      }).catch(() => undefined);
       try {
-        await writeStorage('pendingAccessRequest', {
-          toggle,
-          requestedAt: Date.now(),
-        });
         const approved = await browser.permissions.request({
           origins: originsForRequest(toggle),
         });
+        await savePending;
         if (approved) {
+          await removeStorage('pendingAccessRequest').catch(() => undefined);
           refresh();
           setter(true);
         } else {
+          await removeStorage('pendingAccessRequest').catch(() => undefined);
           setFailedToggle(toggle);
         }
       } catch {
+        await savePending;
+        await removeStorage('pendingAccessRequest').catch(() => undefined);
         setFailedToggle(toggle);
       }
     },

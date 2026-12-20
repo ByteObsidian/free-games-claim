@@ -22,7 +22,7 @@ import {
   hostsForToggle,
   isLunaRegionalHost,
 } from '@/src/core/permissions.ts';
-import { writeStorage } from '@/src/core/storage.ts';
+import { removeStorage, writeStorage } from '@/src/core/storage.ts';
 import { normalizeLegacyEmail } from '@/src/stores/redeemers/legacy.ts';
 import {
   hasActiveSkipRules,
@@ -34,6 +34,7 @@ import {
   formatHealthBadgeLabel,
   formatHealthGuidance,
 } from './format.ts';
+import { isFullTabOrAndroid, openExtensionInTab } from './HeaderBar.tsx';
 import {
   useGrantedPermissions,
   useLiveStorageValue,
@@ -322,10 +323,19 @@ export function ConfigPanel() {
   const [notifDenied, setNotifDenied] = useState(false);
 
   useEffect(() => {
-    browser.permissions
-      ?.contains({ permissions: ['notifications'] })
-      .then(setHasNotifPerm)
-      .catch(() => setHasNotifPerm(false));
+    const syncNotifPerm = () => {
+      browser.permissions
+        ?.contains({ permissions: ['notifications'] })
+        .then(setHasNotifPerm)
+        .catch(() => setHasNotifPerm(false));
+    };
+    syncNotifPerm();
+    browser.permissions?.onAdded?.addListener(syncNotifPerm);
+    browser.permissions?.onRemoved?.addListener(syncNotifPerm);
+    return () => {
+      browser.permissions?.onAdded?.removeListener(syncNotifPerm);
+      browser.permissions?.onRemoved?.removeListener(syncNotifPerm);
+    };
   }, []);
 
   async function onToggleActive(next: boolean) {
@@ -356,13 +366,19 @@ export function ConfigPanel() {
       setNotifyFlag(true);
       return;
     }
+    const savePending = writeStorage('pendingNotificationsRequest', {
+      requestedAt: Date.now(),
+    }).catch(() => undefined);
     try {
-      await writeStorage('pendingNotificationsRequest', { requestedAt: Date.now() });
       const ok = await browser.permissions.request({ permissions: ['notifications'] });
+      await savePending;
+      await removeStorage('pendingNotificationsRequest').catch(() => undefined);
       setHasNotifPerm(ok);
       if (ok) setNotifyFlag(true);
       else setNotifDenied(true);
     } catch {
+      await savePending;
+      await removeStorage('pendingNotificationsRequest').catch(() => undefined);
       setNotifDenied(true);
     }
   }
@@ -488,6 +504,19 @@ export function ConfigPanel() {
       </section>
 
       <section className="settings-card" aria-label="Stores">
+        {!isFullTabOrAndroid() && (
+          <p className="tab-tip-banner">
+            Permission prompts close the toolbar popup automatically.{' '}
+            <button
+              type="button"
+              className="inline-action-btn"
+              onClick={openExtensionInTab}
+            >
+              Open in tab
+            </button>{' '}
+            to enable multiple stores at once.
+          </p>
+        )}
         {/* Steam */}
         <div className="store-block">
           <div className="store-row">
