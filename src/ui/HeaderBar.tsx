@@ -42,7 +42,7 @@ export function HeaderBar({ onOpenHistory }: HeaderBarProps) {
     <header className="header-bar">
       <img className="brand-icon" src="/icon/48.png" alt="" />
       <div className="brand-meta">
-        <h1 className="brand-title">Free Games Claim</h1>
+        <h1 className="brand-title">Claim Epic, Steam, GOG, Prime for free</h1>
         <p className="brand-subline">
           <button type="button" className="claimed-counter-btn" onClick={onOpenHistory}>
             {counter === 1 ? '1 game claimed' : `${counter} games claimed`}

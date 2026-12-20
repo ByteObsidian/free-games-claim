@@ -1,6 +1,6 @@
 # Free Games Claim
 
-![Claim Epic, Steam, GOG, Prime for free hero banner showing the browser toolbar popup on Epic Games Store](docs/screenshots/hero-banner-v3.png)
+![Claim Epic, Steam, GOG, Prime for free hero banner showing the browser toolbar popup on Epic Games Store](docs/screenshots/hero-banner-v4.png)
 
 Never miss a weekly drop. Free Games Claim auto-claims 100%-off games across 5 stores (Chrome, Edge, Brave, Firefox, and Firefox for Android) with the logins you already use. You don't hand over any passwords, and there's no account to create.
 
@@ -8,12 +8,12 @@ Never miss a weekly drop. Free Games Claim auto-claims 100%-off games across 5 s
 
 <table>
   <tr>
-    <td><img src="docs/screenshots/card-schedule-v2.png" alt="Choose your stores, set your clock" /></td>
+    <td><img src="docs/screenshots/card-schedule-v3.png" alt="Choose your stores, set your clock" /></td>
     <td><img src="docs/screenshots/card-prime-v2.png" alt="Route Prime drops where you play" /></td>
   </tr>
   <tr>
     <td><img src="docs/screenshots/card-upcoming-v2.png" alt="Know what is live and coming up" /></td>
-    <td><img src="docs/screenshots/card-codes-v2.png" alt="Blocked keys stay saved for you" /></td>
+    <td><img src="docs/screenshots/card-codes-v3.png" alt="Blocked keys stay saved for you" /></td>
   </tr>
 </table>
 
@@ -21,9 +21,9 @@ Never miss a weekly drop. Free Games Claim auto-claims 100%-off games across 5 s
 
 Prefer more room? Open the extension in its own tab for a 3-column game grid, 2-column Settings, and your full monthly Claimed archive.
 
-![Free Games Claim full-tab dashboard showing a 3-column grid of free games](docs/screenshots/fulltab-games.png)
+![Claim Epic, Steam, GOG, Prime for free full-tab dashboard showing a 3-column grid of free games](docs/screenshots/fulltab-games-v2.png)
 
-![Free Games Claim full-tab Claimed archive view](docs/screenshots/fulltab-claimed.png)
+![Claim Epic, Steam, GOG, Prime for free full-tab Claimed archive view](docs/screenshots/fulltab-claimed-v2.png)
 
 ## Stores you can connect
 
