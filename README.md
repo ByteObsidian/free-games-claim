@@ -8,12 +8,12 @@ Never miss a weekly drop. Free Games Claim auto-claims 100%-off games across 5 s
 
 <table>
   <tr>
-    <td><img src="docs/screenshots/card-schedule.png" alt="Pick the stores and the hour" /></td>
-    <td><img src="docs/screenshots/card-prime.png" alt="Prime Gaming goes where you choose" /></td>
+    <td><img src="docs/screenshots/card-schedule-v2.png" alt="Choose your stores, set your clock" /></td>
+    <td><img src="docs/screenshots/card-prime-v2.png" alt="Route Prime drops where you play" /></td>
   </tr>
   <tr>
-    <td><img src="docs/screenshots/card-upcoming.png" alt="See what's free now and next" /></td>
-    <td><img src="docs/screenshots/card-codes.png" alt="Keeps codes until you redeem them" /></td>
+    <td><img src="docs/screenshots/card-upcoming-v2.png" alt="Know what is live and coming up" /></td>
+    <td><img src="docs/screenshots/card-codes-v2.png" alt="Blocked keys stay saved for you" /></td>
   </tr>
 </table>
 
