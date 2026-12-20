@@ -1,6 +1,6 @@
 # Free Games Claim
 
-![Free Games Claim hero banner showing the browser toolbar popup on Epic Games Store](docs/screenshots/banner.png)
+![Free Games Claim hero banner showing the browser toolbar popup on Epic Games Store](docs/screenshots/hero-banner.png)
 
 Never miss a weekly drop. Free Games Claim auto-claims 100%-off games across 5 stores (Chrome, Edge, Brave, Firefox, and Firefox for Android) with the logins you already use. You don't hand over any passwords, and there's no account to create.
 
