@@ -123,8 +123,8 @@ export function optimizeCardArtUrl(imgUrl: string): string {
     const parsed = new URL(imgUrl);
     if (parsed.hostname === 'cdn1.epicgames.com' && !parsed.searchParams.has('resize')) {
       parsed.searchParams.set('resize', '1');
-      parsed.searchParams.set('w', '320');
-      parsed.searchParams.set('quality', 'medium');
+      parsed.searchParams.set('w', '640');
+      parsed.searchParams.set('quality', 'high');
       return parsed.toString();
     }
     return imgUrl;

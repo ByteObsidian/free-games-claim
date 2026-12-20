@@ -296,11 +296,6 @@ function SpotlightOfferCard({
             {endingSoon && <span className="overlay-pill is-ending is-ending-soon">Ending soon</span>}
           </div>
         </div>
-        {windowLabel && (
-          <span className={`spotlight-date${endingSoon ? ' is-ending-soon' : ''}`}>
-            <VectorIcon name="clock" size={11} /> {windowLabel}
-          </span>
-        )}
       </a>
 
       <div className="spotlight-body">
@@ -316,6 +311,12 @@ function SpotlightOfferCard({
           >
             {offer.title}
           </a>
+          {windowLabel && (
+            <p className={`spotlight-meta-date${endingSoon ? ' is-ending-soon' : ''}`}>
+              <VectorIcon name="clock" size={11} />
+              <span>{windowLabel}</span>
+            </p>
+          )}
           {statusNote && (
             <p className={`offer-status-note${skipBadge ? ' is-amber' : ''}`}>
               {statusNote}
@@ -503,28 +504,32 @@ export function OverviewPanel({
         </div>
       ) : (
         <>
-          {showSearch && (
-            <div className="search-wrap">
-              <VectorIcon name="search" size={13} className="search-icon" />
-              <input
-                type="search"
-                className="search-field has-icon"
-                placeholder="Search free games..."
-                aria-label="Search free games"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                onKeyDown={onSearchKeyDown}
-              />
-            </div>
-          )}
+          {(showSearch || chipStores.length > 1) && (
+            <div className="filter-toolbar">
+              {showSearch && (
+                <div className="search-wrap">
+                  <VectorIcon name="search" size={13} className="search-icon" />
+                  <input
+                    type="search"
+                    className="search-field has-icon"
+                    placeholder="Search free games..."
+                    aria-label="Search free games"
+                    value={query}
+                    onChange={(e) => setQuery(e.target.value)}
+                    onKeyDown={onSearchKeyDown}
+                  />
+                </div>
+              )}
 
-          {chipStores.length > 1 && (
-            <StoreFilterChips
-              platforms={chipStores}
-              selected={selectedStores}
-              onChange={setSelectedStores}
-              totals={countByStore(allListed)}
-            />
+              {chipStores.length > 1 && (
+                <StoreFilterChips
+                  platforms={chipStores}
+                  selected={selectedStores}
+                  onChange={setSelectedStores}
+                  totals={countByStore(allListed)}
+                />
+              )}
+            </div>
           )}
 
           {unclaimedCurrent.length === 0 &&

@@ -1457,7 +1457,19 @@ export class ClaimOrchestrator {
     } catch (err) {
       if (err instanceof NetworkFailureError) {
         const host = await this.detectMissingLunaRegionalHost(groups);
-        if (host) await writeStorage('primeGamingRegionalHost', host);
+        if (host) {
+          await writeStorage('primeGamingRegionalHost', host);
+          if (isLunaRegionalHost(host) && groups.has(host) && `https://${host}` !== origin) {
+            const retryRes = await fetchPrimeGraphqlLookup(`https://${host}`).catch(() => null);
+            if (retryRes?.status === 'ready') {
+              await writeStorage('primeGamingLoggedIn', true);
+              await writeStorage('primeGamingHasPrime', true);
+            } else if (retryRes?.status === 'no-prime') {
+              await writeStorage('primeGamingLoggedIn', true);
+              await writeStorage('primeGamingHasPrime', false);
+            }
+          }
+        }
       }
     }
   }

@@ -425,9 +425,10 @@ export function ConfigPanel() {
       : null;
 
   return (
-    <div className="panel-body">
-      <p className="section-eyebrow settings-eyebrow">Schedule</p>
-      <section className="settings-card" aria-label="Automation schedule">
+    <div className="panel-body settings-grid">
+      <div className="settings-group settings-area-schedule">
+        <p className="section-eyebrow settings-eyebrow">Schedule</p>
+        <section className="settings-card" aria-label="Automation schedule">
         <div className="toggle-line">
           <label className="switch-control">
             <input
@@ -508,9 +509,24 @@ export function ConfigPanel() {
           )}
         </div>
       </section>
+      </div>
 
-      <p className="section-eyebrow settings-eyebrow">Stores</p>
-      <section className="settings-card" aria-label="Stores">
+      <div className="settings-group settings-area-stores">
+        <div className="section-row-head settings-eyebrow">
+          <p className="section-eyebrow">Stores</p>
+          <button
+            type="button"
+            className="inline-action-btn refresh-logins-btn"
+            onClick={() =>
+              void browser.runtime
+                .sendMessage({ target: 'background', action: 'recheckLogins' })
+                .catch(() => undefined)
+            }
+          >
+            <VectorIcon name="refresh" size={11} /> Check logins
+          </button>
+        </div>
+        <section className="settings-card" aria-label="Stores">
         {/* Steam */}
         <div className="store-block">
           <div className="store-row">
@@ -835,7 +851,9 @@ export function ConfigPanel() {
           </p>
         )}
       </section>
+      </div>
 
+      <div className="settings-group settings-area-skip">
       <details className="settings-card skip-disclosure">
         <summary>
           <span>Skip games (Steam)</span>
@@ -912,6 +930,7 @@ export function ConfigPanel() {
           </fieldset>
         </div>
       </details>
+      </div>
     </div>
   );
 }

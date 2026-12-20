@@ -94,7 +94,7 @@ describe('Epic Games catalog, multi-language page states, and zero-price checkou
     expect(parsed.current[0].link).toBe('https://store.epicgames.com/en-US/p/control');
     expect(epicProductKey(parsed.current[0].link)).toBe('p/control');
     expect(optimizeCardArtUrl(parsed.current[0].img)).toBe(
-      'https://cdn1.epicgames.com/control.jpg?resize=1&w=320&quality=medium',
+      'https://cdn1.epicgames.com/control.jpg?resize=1&w=640&quality=high',
     );
     expect(parsed.upcoming).toHaveLength(1);
     expect(parsed.upcoming[0].future).toBe(true);

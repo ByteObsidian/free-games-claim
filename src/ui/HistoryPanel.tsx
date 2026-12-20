@@ -68,28 +68,32 @@ export function HistoryPanel() {
         </p>
       ) : (
         <>
-          {showSearch && (
-            <div className="search-wrap">
-              <VectorIcon name="search" size={13} className="search-icon" />
-              <input
-                type="search"
-                className="search-field has-icon"
-                placeholder="Search claimed games..."
-                aria-label="Search claimed games"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                onKeyDown={onSearchKeyDown}
-              />
-            </div>
-          )}
+          {(showSearch || chipStores.length > 1) && (
+            <div className="filter-toolbar">
+              {showSearch && (
+                <div className="search-wrap">
+                  <VectorIcon name="search" size={13} className="search-icon" />
+                  <input
+                    type="search"
+                    className="search-field has-icon"
+                    placeholder="Search claimed games..."
+                    aria-label="Search claimed games"
+                    value={query}
+                    onChange={(e) => setQuery(e.target.value)}
+                    onKeyDown={onSearchKeyDown}
+                  />
+                </div>
+              )}
 
-          {chipStores.length > 1 && (
-            <StoreFilterChips
-              platforms={chipStores}
-              selected={selectedStores}
-              onChange={setSelectedStores}
-              totals={countByStore(history)}
-            />
+              {chipStores.length > 1 && (
+                <StoreFilterChips
+                  platforms={chipStores}
+                  selected={selectedStores}
+                  onChange={setSelectedStores}
+                  totals={countByStore(history)}
+                />
+              )}
+            </div>
           )}
 
           {filtered.length === 0 && (
