@@ -1,0 +1,14 @@
+{
+  "extName": {
+    "message": "Free Games Claim",
+    "description": "Extension display name (max 45 characters)."
+  },
+  "extDescription": {
+    "message": "Automatically discover and claim free games from Epic Games, Steam, GOG, IndieGala, and Prime Gaming.",
+    "description": "Extension store summary (max 132 characters)."
+  },
+  "extActionTitle": {
+    "message": "Free Games Claim",
+    "description": "Toolbar button tooltip."
+  }
+}

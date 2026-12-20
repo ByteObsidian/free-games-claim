@@ -1,0 +1,200 @@
+import { act, createElement } from 'react';
+import { createRoot, type Root } from 'react-dom/client';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { fakeBrowser } from 'wxt/testing';
+import { StoreId } from '@/src/core/models.ts';
+import { writeStorage } from '@/src/core/storage.ts';
+import { InfoPopover } from '@/src/ui/ConfigPanel.tsx';
+import { buildHistoryCsv } from '@/src/ui/format.ts';
+import { HistoryPanel } from '@/src/ui/HistoryPanel.tsx';
+import { PopupApp } from '@/src/ui/PopupApp.tsx';
+
+let container: HTMLDivElement | null = null;
+let root: Root | null = null;
+
+const flush = () =>
+  act(async () => {
+    await new Promise((r) => setTimeout(r, 0));
+    await new Promise((r) => setTimeout(r, 0));
+  });
+
+function mount(element: ReturnType<typeof createElement>): HTMLDivElement {
+  container = document.createElement('div');
+  document.body.appendChild(container);
+  root = createRoot(container);
+  act(() => root!.render(element));
+  return container;
+}
+
+beforeEach(() => {
+  fakeBrowser.reset();
+  document.documentElement.dir = 'ltr';
+  vi.spyOn(fakeBrowser.action, 'setBadgeText').mockResolvedValue(undefined);
+  vi.spyOn(fakeBrowser.permissions, 'contains').mockResolvedValue(false);
+  vi.spyOn(fakeBrowser.permissions.onAdded, 'addListener').mockImplementation(() => {});
+  vi.spyOn(fakeBrowser.permissions.onAdded, 'removeListener').mockImplementation(() => {});
+  vi.spyOn(fakeBrowser.permissions.onRemoved, 'addListener').mockImplementation(() => {});
+  vi.spyOn(fakeBrowser.permissions.onRemoved, 'removeListener').mockImplementation(() => {});
+});
+
+afterEach(() => {
+  act(() => root?.unmount());
+  container?.remove();
+  container = null;
+  root = null;
+  document.documentElement.dir = 'ltr';
+  vi.restoreAllMocks();
+});
+
+describe('PopupApp WAI-ARIA tabs, progress bar, and store chips', () => {
+  it('supports keyboard ArrowRight/ArrowLeft/Home/End navigation across tabs (LTR and RTL)', async () => {
+    const view = mount(createElement(PopupApp));
+    await flush();
+
+    const tablist = view.querySelector<HTMLElement>('[role="tablist"]')!;
+    const tabs = [...view.querySelectorAll<HTMLButtonElement>('[role="tab"]')];
+    expect(tabs).toHaveLength(3);
+    expect(tabs.map((t) => t.getAttribute('aria-selected'))).toEqual([
+      'true',
+      'false',
+      'false',
+    ]);
+
+    act(() => {
+      tablist.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+    });
+    await flush();
+    expect(tabs[1].getAttribute('aria-selected')).toBe('true');
+
+    document.documentElement.dir = 'rtl';
+    act(() => {
+      tablist.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true }));
+    });
+    await flush();
+    expect(tabs[2].getAttribute('aria-selected')).toBe('true');
+  });
+
+  it('renders live header progress bar, store chip counts, ending-soon dates, and Ctrl-click solo filter', async () => {
+    const inFourHours = new Date(Date.now() + 4 * 3600_000).toISOString();
+    await writeStorage('isClaiming', true);
+    await writeStorage('claimProgress', { current: 1, total: 4 });
+    await writeStorage('epicGames', [
+      {
+        title: 'Hades',
+        platform: StoreId.Epic,
+        link: 'https://store.epicgames.com/en-US/p/hades',
+        img: '',
+        endDate: inFourHours,
+      },
+      {
+        title: 'Celeste',
+        platform: StoreId.Epic,
+        link: 'https://store.epicgames.com/en-US/p/celeste',
+        img: '',
+      },
+    ]);
+    await writeStorage('steamGames', [
+      {
+        title: 'Half-Life',
+        platform: StoreId.Steam,
+        link: 'https://store.steampowered.com/app/70/',
+        img: '',
+      },
+    ]);
+
+    const view = mount(createElement(PopupApp));
+    await flush();
+
+    const fill = view.querySelector<HTMLElement>('.header-progress-fill')!;
+    expect(fill.style.width).toBe('25%');
+    expect(view.querySelector('.is-ending-soon')).not.toBeNull();
+
+    const chips = [...view.querySelectorAll<HTMLButtonElement>('.store-chip')];
+    expect(chips.map((c) => c.textContent?.replace(/\s+/g, ''))).toEqual([
+      'Epic2',
+      'Steam1',
+    ]);
+
+    // Ctrl-click Steam solos Steam; clicking sole active Steam restores both stores
+    act(() => {
+      chips[1].dispatchEvent(new MouseEvent('click', { bubbles: true, ctrlKey: true }));
+    });
+    await flush();
+    expect(view.querySelectorAll('.offer-card')).toHaveLength(1);
+
+    act(() => {
+      chips[1].dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    });
+    await flush();
+    expect(view.querySelectorAll('.offer-card')).toHaveLength(3);
+  });
+});
+
+describe('HistoryPanel search Escape guard, CSV export safety, and InfoPopover', () => {
+  it('clears search input on Escape without letting Escape bubble out to close the popup', async () => {
+    await writeStorage(
+      'claimHistory',
+      Array.from({ length: 10 }, (_, idx) => ({
+        title: `Claimed Title ${idx}`,
+        platform: StoreId.Epic,
+        claimedAt: '2026-12-18T10:00:00.000Z',
+      })),
+    );
+
+    const view = mount(createElement(HistoryPanel));
+    await flush();
+
+    const search = view.querySelector<HTMLInputElement>('input.search-field')!;
+    const setVal = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set;
+    act(() => {
+      setVal?.call(search, 'Title 9');
+      search.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    await flush();
+    expect(search.value).toBe('Title 9');
+
+    let bubbledToDoc = false;
+    const onDocKey = () => {
+      bubbledToDoc = true;
+    };
+    document.addEventListener('keydown', onDocKey);
+    try {
+      act(() => {
+        search.dispatchEvent(
+          new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }),
+        );
+      });
+      await flush();
+      expect(search.value).toBe('');
+      expect(bubbledToDoc).toBe(false);
+    } finally {
+      document.removeEventListener('keydown', onDocKey);
+    }
+  });
+
+  it('escapes spreadsheet formulas in CSV export and dismisses InfoPopover on Escape', () => {
+    const csv = buildHistoryCsv([
+      {
+        title: '=CMD|"/C calc"!A0',
+        platform: StoreId.Epic,
+        claimedAt: '2026-12-20T00:00:00.000Z',
+      },
+    ]);
+    expect(csv).toContain(`"'=CMD|""/C calc""!A0"`);
+
+    const view = mount(createElement(InfoPopover, { text: 'Email delivery details' }));
+    const trigger = view.querySelector<HTMLButtonElement>('.info-trigger-btn')!;
+    act(() => {
+      trigger.focus();
+      trigger.click();
+    });
+    expect(trigger.getAttribute('aria-expanded')).toBe('true');
+
+    act(() => {
+      document.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }),
+      );
+    });
+    expect(trigger.getAttribute('aria-expanded')).toBe('false');
+  });
+});

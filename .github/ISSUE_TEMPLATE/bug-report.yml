@@ -1,0 +1,20 @@
+name: Bug Report
+description: Report a store claiming failure or UI bug in Free Games Claim.
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: textarea
+    id: summary
+    attributes:
+      label: What happened?
+      placeholder: Describe which store or game had an issue and what you expected to happen.
+    validations:
+      required: true
+  - type: textarea
+    id: diagnostics
+    attributes:
+      label: Diagnostics
+      description: Paste diagnostics copied from the extension popup (prefilled automatically on Chromium).
+      render: text
+    validations:
+      required: true
