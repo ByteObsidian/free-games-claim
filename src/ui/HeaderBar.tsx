@@ -12,8 +12,9 @@ export function isFullTabOrAndroid(): boolean {
   );
 }
 
-export function openExtensionInTab(): void {
-  const url = browser.runtime.getURL('/popup.html?view=tab');
+export function openExtensionInTab(extraParams?: Record<string, string>): void {
+  const params = new URLSearchParams({ view: 'tab', ...extraParams });
+  const url = browser.runtime.getURL(`/popup.html?${params.toString()}`);
   void browser.tabs.create({ url });
 }
 
@@ -60,7 +61,7 @@ export function HeaderBar({ onOpenHistory }: HeaderBarProps) {
             className="btn-icon-only header-popout-btn"
             title="Open in tab"
             aria-label="Open extension in a full tab"
-            onClick={openExtensionInTab}
+            onClick={() => openExtensionInTab()}
           >
             <VectorIcon name="external" size={14} />
           </button>

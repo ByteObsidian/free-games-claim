@@ -35,6 +35,7 @@ import {
   storesPresentInList,
   updateStoreChipSelection,
 } from './format.ts';
+import { isFullTabOrAndroid, openExtensionInTab } from './HeaderBar.tsx';
 import {
   useGrantedPermissions,
   useLiveStorageValue,
@@ -404,7 +405,12 @@ export function OverviewPanel({
     [...DISPLAY_STORE_ORDER],
   );
   const [query, setQuery] = useState('');
-  const [showAllOwned, setShowAllOwned] = useState(false);
+  const fullTab = isFullTabOrAndroid();
+  const [showAllOwned, setShowAllOwned] = useState(
+    () =>
+      typeof location !== 'undefined' &&
+      new URLSearchParams(location.search).get('owned') === 'all',
+  );
   const lastCheckAt = useLiveStorageValue('lastCheckAt', null);
   const listOnly = useLiveStorageValue('listOnly', false) === true;
   const isClaiming = useLiveStorageValue('isClaiming', false) === true;
@@ -556,10 +562,13 @@ export function OverviewPanel({
                   <button
                     type="button"
                     className="inline-action-btn"
-                    aria-expanded={showAllOwned}
-                    onClick={() => setShowAllOwned((prev) => !prev)}
+                    aria-expanded={fullTab ? showAllOwned : undefined}
+                    onClick={() => {
+                      if (fullTab) setShowAllOwned((prev) => !prev);
+                      else openExtensionInTab({ owned: 'all' });
+                    }}
                   >
-                    {showAllOwned ? `Show ${IN_LIBRARY_LIMIT}` : 'Show all'}
+                    {fullTab && showAllOwned ? `Show ${IN_LIBRARY_LIMIT}` : 'Show all'}
                   </button>
                 )}
               </div>

@@ -131,7 +131,10 @@ describe('PopupApp WAI-ARIA tabs, progress bar, and store chips', () => {
     expect(view.querySelectorAll('.offer-card')).toHaveLength(3);
   });
 
-  it('caps In Library to 10 visible items by default with a Show all / Show 10 toggle', async () => {
+  it('caps In Library to 10 items, opens full tab on Show all in popup mode, and toggles inline in full-tab mode', async () => {
+    const createTabSpy = vi
+      .spyOn(fakeBrowser.tabs, 'create')
+      .mockResolvedValue({ id: 99 } as never);
     await writeStorage(
       'steamGames',
       Array.from({ length: 14 }, (_, idx) => ({
@@ -143,23 +146,40 @@ describe('PopupApp WAI-ARIA tabs, progress bar, and store chips', () => {
       })),
     );
 
-    const view = mount(createElement(PopupApp));
+    const popupView = mount(createElement(PopupApp));
     await flush();
 
-    const section = view.querySelector('section[aria-label="In library"]')!;
-    expect(section.querySelector('h2')?.textContent).toBe('In Library (14)');
-    expect(section.querySelectorAll('.owned-row')).toHaveLength(10);
+    const popupSection = popupView.querySelector('section[aria-label="In library"]')!;
+    expect(popupSection.querySelector('h2')?.textContent).toBe('In Library (14)');
+    expect(popupSection.querySelectorAll('.owned-row')).toHaveLength(10);
 
-    const toggle = section.querySelector<HTMLButtonElement>('.inline-action-btn')!;
-    expect(toggle.textContent).toBe('Show all');
-    act(() => toggle.click());
-    await flush();
-    expect(section.querySelectorAll('.owned-row')).toHaveLength(14);
-    expect(toggle.textContent).toBe('Show 10');
+    const popupToggle = popupSection.querySelector<HTMLButtonElement>('.inline-action-btn')!;
+    expect(popupToggle.textContent).toBe('Show all');
+    act(() => popupToggle.click());
+    expect(createTabSpy).toHaveBeenCalledWith({
+      url: expect.stringContaining('/popup.html?view=tab&owned=all'),
+    });
 
-    act(() => toggle.click());
+    act(() => root?.unmount());
+    container?.remove();
+    container = null;
+    root = null;
+
+    document.documentElement.classList.add('full-tab');
+    const tabView = mount(createElement(PopupApp));
     await flush();
-    expect(section.querySelectorAll('.owned-row')).toHaveLength(10);
+
+    const tabSection = tabView.querySelector('section[aria-label="In library"]')!;
+    expect(tabSection.querySelectorAll('.owned-row')).toHaveLength(10);
+    const tabToggle = tabSection.querySelector<HTMLButtonElement>('.inline-action-btn')!;
+    act(() => tabToggle.click());
+    await flush();
+    expect(tabSection.querySelectorAll('.owned-row')).toHaveLength(14);
+    expect(tabToggle.textContent).toBe('Show 10');
+
+    act(() => tabToggle.click());
+    await flush();
+    expect(tabSection.querySelectorAll('.owned-row')).toHaveLength(10);
   });
 });
 
