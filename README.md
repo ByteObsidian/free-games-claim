@@ -1,4 +1,4 @@
-# Free Games Claim
+# Claim Epic, Steam, GOG, Prime for free
 
 ![Claim Epic, Steam, GOG, Prime for free hero banner showing the browser toolbar popup on Epic Games Store](docs/screenshots/hero-banner-v5.png)
 
