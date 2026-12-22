@@ -4,7 +4,7 @@
 
 Never miss a weekly drop. Free Games Claim auto-claims 100%-off games across 5 stores (Chrome, Edge, Brave, Firefox, and Firefox for Android) with the logins you already use. You don't hand over any passwords, and there's no account to create.
 
-[Latest Release (v1.0.3)](https://github.com/ByteObsidian/free-games-claim/releases/latest) · [Privacy Policy](https://byteobsidian.is-a.dev/free-games-claim/privacy.html) · [Report an Issue](https://github.com/ByteObsidian/free-games-claim/issues)
+[Latest Release (v1.0.4)](https://github.com/ByteObsidian/free-games-claim/releases/latest) · [Privacy Policy](https://byteobsidian.is-a.dev/free-games-claim/privacy.html) · [Report an Issue](https://github.com/ByteObsidian/free-games-claim/issues)
 
 <table>
   <tr>

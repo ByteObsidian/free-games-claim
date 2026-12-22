@@ -31,5 +31,5 @@ jobs:
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" dist/*.zip --clobber
           else
-            gh release create "$TAG" dist/*.zip --title "Free Games Claim $TAG" --generate-notes
+            gh release create "$TAG" dist/*.zip --title "Claim Epic, Steam, GOG, Prime for free $TAG" --generate-notes
           fi
