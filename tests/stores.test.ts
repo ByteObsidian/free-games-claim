@@ -9,10 +9,15 @@ import {
   parseEpicSalesPage,
   probeEpicSession,
 } from '@/src/stores/epic/catalog.ts';
+import { collectSameOriginFrames } from '@/src/core/dom.ts';
 import {
+  checkoutFrameDocs,
   classifyEpicProductPage,
   classifyPriceCell,
+  confirmStillFreeBeforeClick,
+  detectEpicPurchaseComplete,
   evaluateCheckoutOrder,
+  findUnsafePostClickCheckoutReason,
 } from '@/src/stores/epic/checkout.ts';
 import { parseGogHomepageGiveaway, sendGogClaimRequest } from '@/src/stores/gog/adapter.ts';
 import {
@@ -230,6 +235,99 @@ describe('Epic Games catalog, multi-language page states, and zero-price checkou
       expect(paidReading.paidLabel).toBe('pay now');
       expect(paidReading.paidTotal).toBe('€3.99');
     }
+  });
+
+  it('allows Place Order only with a confirmed zero Total row and blocks unverified or non-zero totals', () => {
+    const freePlaceOrderDoc = docFromHtml(`
+      <div><span>Order Total</span><span>$0.00</span></div>
+      <button>Place Order</button>
+    `);
+    const freeReading = evaluateCheckoutOrder([freePlaceOrderDoc]);
+    expect(freeReading.kind).toBe('free');
+    if (freeReading.kind === 'free') {
+      expect(freeReading.via).toBe('conditionalOrder');
+      expect(confirmStillFreeBeforeClick([freePlaceOrderDoc], freeReading.button)).toBe(true);
+    }
+
+    const disabledPlaceOrderStillZero = docFromHtml(`
+      <div><span>Total</span><span>$0.00</span></div>
+      <button disabled>Place Order</button>
+    `);
+    expect(findUnsafePostClickCheckoutReason([disabledPlaceOrderStillZero])).toBeNull();
+
+    const unverifiedPlaceOrderDoc = docFromHtml(`
+      <div><span>Summary loading...</span></div>
+      <button>Place Order</button>
+    `);
+    const unverifiedReading = evaluateCheckoutOrder([unverifiedPlaceOrderDoc]);
+    expect(unverifiedReading.kind).toBe('notYet');
+    if (unverifiedReading.kind === 'notYet') {
+      expect(unverifiedReading.paidLabel).toBe('place order');
+      expect(unverifiedReading.confirmedZeroTotal).toBe(false);
+    }
+    expect(findUnsafePostClickCheckoutReason([unverifiedPlaceOrderDoc])).toBe(
+      'unverified-order-button',
+    );
+
+    const mixedTotalsDoc = docFromHtml(`
+      <div><span>Total</span><span>$0.00</span></div>
+      <div><span>Order Total</span><span>$9.99</span></div>
+      <button>Place Order</button>
+    `);
+    expect(evaluateCheckoutOrder([mixedTotalsDoc]).kind).toBe('notYet');
+    expect(findUnsafePostClickCheckoutReason([mixedTotalsDoc])).toBe('paid-total');
+
+    const zeroTotalWithPayNow = docFromHtml(`
+      <div><span>Total</span><span>$0.00</span></div>
+      <button>Pay Now</button>
+      <button>Place Order</button>
+    `);
+    expect(evaluateCheckoutOrder([zeroTotalWithPayNow]).kind).toBe('notYet');
+    expect(findUnsafePostClickCheckoutReason([zeroTotalWithPayNow])).toBe('paid-button');
+  });
+
+  it('handles top-level /purchase checkout docs, disabled Get buttons, shadow-root frames, and innerText-only completion', () => {
+    const disabledGet = docFromHtml(
+      '<egs-navigation isloggedin="true"></egs-navigation><button data-testid="purchase-cta-button" disabled>Get</button>',
+    );
+    expect(classifyEpicProductPage(disabledGet).kind).toBe('loading');
+
+    const productDoc = docFromHtml('<div>Product</div>');
+    Object.defineProperty(productDoc, 'location', {
+      value: { protocol: 'https:', pathname: '/en-US/p/control' },
+    });
+    expect(checkoutFrameDocs([productDoc], productDoc)).toEqual([]);
+
+    const topPurchaseDoc = docFromHtml('<div><span>Total</span><span>$0.00</span></div>');
+    Object.defineProperty(topPurchaseDoc, 'location', {
+      value: { protocol: 'https:', pathname: '/en-US/purchase' },
+    });
+    expect(checkoutFrameDocs([topPurchaseDoc], topPurchaseDoc)).toEqual([topPurchaseDoc]);
+
+    const scriptOnlyDoc = docFromHtml(
+      '<script>window.msgs = "Thank you for your order";</script><div>Processing...</div>',
+    );
+    Object.defineProperty(scriptOnlyDoc.body, 'innerText', {
+      value: 'Processing...',
+      configurable: true,
+    });
+    expect(detectEpicPurchaseComplete(scriptOnlyDoc, [scriptOnlyDoc], 0)).toBeNull();
+
+    const confirmedDoc = docFromHtml('<div>Thank you for your order!</div>');
+    Object.defineProperty(confirmedDoc.body, 'innerText', {
+      value: 'Thank you for your order!',
+      configurable: true,
+    });
+    expect(detectEpicPurchaseComplete(confirmedDoc, [confirmedDoc], 0)).toBe('confirmed');
+
+    const hostDoc = docFromHtml('<div id="host"></div>');
+    const host = hostDoc.getElementById('host')!;
+    const shadow = host.attachShadow({ mode: 'open' });
+    const innerFrame = hostDoc.createElement('iframe');
+    const innerDoc = docFromHtml('<div>Shadow frame</div>');
+    Object.defineProperty(innerFrame, 'contentDocument', { value: innerDoc });
+    shadow.appendChild(innerFrame);
+    expect(collectSameOriginFrames(hostDoc)).toEqual([innerDoc]);
   });
 });
 

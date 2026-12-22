@@ -14,15 +14,31 @@ export function randomBetween(minMs: number, maxMs: number): number {
 }
 
 export function dispatchUserClick(target: HTMLElement): void {
-  for (const type of ['mousedown', 'mouseup', 'click'] as const) {
+  const view = target.ownerDocument.defaultView;
+  const PointerCtor = (view as (Window & { PointerEvent?: typeof PointerEvent }) | null)?.PointerEvent;
+  if (typeof PointerCtor === 'function') {
     target.dispatchEvent(
-      new MouseEvent(type, {
+      new PointerCtor('pointerdown', {
         bubbles: true,
         cancelable: true,
-        view: target.ownerDocument.defaultView,
+        view,
+        pointerType: 'mouse',
       }),
     );
   }
+  target.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true, view }));
+  if (typeof PointerCtor === 'function') {
+    target.dispatchEvent(
+      new PointerCtor('pointerup', {
+        bubbles: true,
+        cancelable: true,
+        view,
+        pointerType: 'mouse',
+      }),
+    );
+  }
+  target.dispatchEvent(new MouseEvent('mouseup', { bubbles: true, cancelable: true, view }));
+  target.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, view }));
 }
 
 export function setNativeInputValue(input: HTMLInputElement, value: string): void {
@@ -67,19 +83,27 @@ export async function pollFor<T>(
 
 export function collectSameOriginFrames(topDoc: Document = document): Document[] {
   const docs: Document[] = [];
-  const visit = (root: Document) => {
+  const visitedRoots = new Set<Document | ShadowRoot>();
+  const visitRoot = (root: Document | ShadowRoot) => {
+    if (visitedRoots.has(root)) return;
+    visitedRoots.add(root);
     for (const frame of root.querySelectorAll('iframe')) {
       try {
         const childDoc = frame.contentDocument;
         if (childDoc && !docs.includes(childDoc)) {
           docs.push(childDoc);
-          visit(childDoc);
+          visitRoot(childDoc);
         }
       } catch {
-        // Cross-origin frame (e.g. hCaptcha) — inaccessible by design
+        // Cross-origin frame (e.g. hCaptcha or payment host) — inaccessible by design
+      }
+    }
+    for (const el of root.querySelectorAll('*')) {
+      if (el.shadowRoot) {
+        visitRoot(el.shadowRoot);
       }
     }
   };
-  visit(topDoc);
+  visitRoot(topDoc);
   return docs;
 }

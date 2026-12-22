@@ -148,6 +148,17 @@ export const EPIC_LABELS = {
     '添加到库',
     '新增至收藏庫',
   ]),
+  conditionalOrder: labelSet([
+    'place order',
+    'place your order',
+    'complete order',
+  ]),
+  hardPaidOrder: labelSet([
+    'pay now',
+    'purchase',
+    'complete purchase',
+    'confirm purchase',
+  ]),
   paidOrder: labelSet([
     'place order',
     'place your order',
@@ -161,6 +172,11 @@ export const EPIC_LABELS = {
   total: labelSet(['total', 'order total', 'total:', 'order total:']),
   donePhrases: phraseList([
     'thanks for your order',
+    'thank you for your order',
+    'thank you for buying',
+    'order has been placed',
+    'your order is complete',
+    'a receipt has been emailed',
     "it's all yours",
     'it’s all yours',
     'has been added to your library',
@@ -178,7 +194,6 @@ export const EPIC_LABELS = {
     '본 게임의 대한민국 출시 절차를 확인 또는 준비 중입니다',
     'Produkt jest obecnie niedostępny na Twojej platformie lub w Twoim regionie',
     'Este conteúdo está indisponível no momento em sua plataforma ou região',
-    'Этот контент в настоящее время недоступен на вашей платформе dil veya bölgede',
     'Этот контент в настоящее время недоступен на вашей платформе или в вашем регионе',
     'ขณะนี้เนื้อหานี้ไม่พร้อมให้บริการบนแพลตฟอร์มหรือในภูมิภาคของคุณ',
     'Bu içerik şu anda platformunda veya bölgende mevcut değil',
@@ -205,6 +220,8 @@ export const EPIC_LABELS = {
   ]),
 } as const;
 
+const HARD_PAID_BUTTON_REGEX = /^(?:pay(?: now| .*\d)?|(?:complete |confirm )?purchase)$/;
+const CONDITIONAL_ORDER_REGEX = /^(?:place (?:your )?order|complete order)$/;
 const PAID_BUTTON_REGEX =
   /^(?:place (?:your )?order|complete order|pay(?: now| .*\d)?|(?:complete |confirm )?purchase)$/;
 
@@ -217,6 +234,18 @@ export function includesAnyPhrase(phrases: readonly string[], haystack: string):
   const normalized = normalizeStoreText(haystack);
   if (!normalized) return false;
   return phrases.some((phrase) => normalized.includes(phrase));
+}
+
+export function isHardPaidCheckoutButtonLabel(raw: string): boolean {
+  const normalized = normalizeStoreText(raw);
+  if (!normalized) return false;
+  return EPIC_LABELS.hardPaidOrder.has(normalized) || HARD_PAID_BUTTON_REGEX.test(normalized);
+}
+
+export function isConditionalOrderButtonLabel(raw: string): boolean {
+  const normalized = normalizeStoreText(raw);
+  if (!normalized) return false;
+  return EPIC_LABELS.conditionalOrder.has(normalized) || CONDITIONAL_ORDER_REGEX.test(normalized);
 }
 
 export function isPaidCheckoutButtonLabel(raw: string): boolean {

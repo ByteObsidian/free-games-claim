@@ -2,7 +2,8 @@ import { epicProductKey } from './catalog.ts';
 import {
   EPIC_LABELS,
   includesAnyPhrase,
-  isPaidCheckoutButtonLabel,
+  isConditionalOrderButtonLabel,
+  isHardPaidCheckoutButtonLabel,
   matchesExactLabel,
   normalizeStoreText,
 } from './labels.ts';
@@ -100,6 +101,9 @@ export function classifyEpicProductPage(doc: Document): EpicProductPageState {
       return { kind: 'loading' };
     }
     if (matchesExactLabel(EPIC_LABELS.get, label)) {
+      if (btn.disabled || btn.getAttribute('aria-disabled') === 'true') {
+        return { kind: 'loading' };
+      }
       return { kind: 'get', button: btn };
     }
   }
@@ -139,7 +143,7 @@ export function findDeviceWarningContinueButton(doc: Document): HTMLButtonElemen
   return null;
 }
 
-// Filters to child checkout iframes ONLY — never includes top product document!
+// Filters to child checkout iframes, or topDoc only when topDoc itself navigated to /checkout or /purchase.
 export function checkoutFrameDocs(allRoots: readonly Document[], topDoc: Document): Document[] {
   const childHttpDocs = allRoots.filter((doc) => {
     if (doc === topDoc) return false;
@@ -149,7 +153,17 @@ export function checkoutFrameDocs(allRoots: readonly Document[], topDoc: Documen
   const matching = childHttpDocs.filter((doc) =>
     CHECKOUT_PATH_REGEX.test(doc.location?.pathname ?? ''),
   );
-  return matching.length > 0 ? matching : childHttpDocs;
+  if (matching.length > 0) return matching;
+  if (childHttpDocs.length > 0) return childHttpDocs;
+
+  const topProto = topDoc.location?.protocol ?? '';
+  if (
+    (topProto === 'https:' || topProto === 'http:') &&
+    CHECKOUT_PATH_REGEX.test(topDoc.location?.pathname ?? '')
+  ) {
+    return [topDoc];
+  }
+  return [];
 }
 
 const VALID_CURRENCY_CODES: ReadonlySet<string> = (() => {
@@ -233,7 +247,13 @@ export function classifyPriceCell(rawRest: string): 'free' | 'paid' | null {
   return /^0+$/.test(digits) ? 'free' : 'paid';
 }
 
-function findNonZeroTotalInDoc(doc: Document): string | null {
+export interface CheckoutTotalSummary {
+  paidTotal: string | null;
+  confirmedZeroTotal: boolean;
+}
+
+function findTotalSummaryInDoc(doc: Document): CheckoutTotalSummary {
+  let confirmedZeroTotal = false;
   for (const el of doc.querySelectorAll('*')) {
     if (el.children.length > 0) continue;
     if (['SCRIPT', 'STYLE', 'TEMPLATE', 'NOSCRIPT'].includes(el.tagName)) continue;
@@ -252,41 +272,92 @@ function findNonZeroTotalInDoc(doc: Document): string | null {
 
       if (rest) {
         const verdict = classifyPriceCell(rest);
-        if (verdict === 'paid') return rest;
-        if (verdict === 'free') break;
+        if (verdict === 'paid') {
+          return { paidTotal: rest, confirmedZeroTotal: false };
+        }
+        if (verdict === 'free') {
+          confirmedZeroTotal = true;
+          break;
+        }
       }
       container = container.parentElement;
     }
   }
-  return null;
+  return { paidTotal: null, confirmedZeroTotal };
+}
+
+function sanitizeDiagnosticButtonLabel(raw: string): string {
+  return raw
+    .replace(/[\d$\u20ac\u00a3\u00a5\u20b9.,]+/g, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 24);
 }
 
 export type CheckoutOrderReading =
-  | { kind: 'free'; button: HTMLButtonElement; label: string }
-  | { kind: 'notYet'; paidLabel: string | null; paidTotal: string | null; hasAnyButton: boolean };
+  | {
+      kind: 'free';
+      button: HTMLButtonElement;
+      label: string;
+      via: 'freeOrder' | 'conditionalOrder';
+    }
+  | {
+      kind: 'notYet';
+      paidLabel: string | null;
+      paidTotal: string | null;
+      hasAnyButton: boolean;
+      confirmedZeroTotal: boolean;
+      buttonLabels: string[];
+    };
 
 export function evaluateCheckoutOrder(checkoutDocs: readonly Document[]): CheckoutOrderReading {
-  let paidLabel: string | null = null;
+  let hardPaidLabel: string | null = null;
+  let firstConditionalLabel: string | null = null;
+  let conditionalButton: HTMLButtonElement | null = null;
   let paidTotal: string | null = null;
+  let confirmedZeroTotal = false;
   let hasAnyButton = false;
+  const seenLabels = new Set<string>();
 
   for (const doc of checkoutDocs) {
     for (const btn of doc.querySelectorAll('button')) {
-      const txt = normalizeStoreText(btn.textContent ?? '');
+      const rawText = btn.textContent ?? '';
+      const txt = normalizeStoreText(rawText);
       if (txt && !btn.hasAttribute('aria-haspopup')) {
         hasAnyButton = true;
+        const cleanLabel = sanitizeDiagnosticButtonLabel(rawText);
+        if (cleanLabel && seenLabels.size < 4) seenLabels.add(cleanLabel);
       }
-      if (!paidLabel && isPaidCheckoutButtonLabel(txt)) {
-        paidLabel = txt;
+      if (!hardPaidLabel && isHardPaidCheckoutButtonLabel(txt)) {
+        hardPaidLabel = txt;
+      } else if (isConditionalOrderButtonLabel(txt)) {
+        if (!firstConditionalLabel) firstConditionalLabel = txt;
+        if (!btn.disabled && !conditionalButton) {
+          conditionalButton = btn;
+        }
       }
     }
-    if (!paidTotal) {
-      paidTotal = findNonZeroTotalInDoc(doc);
+
+    const totalSummary = findTotalSummaryInDoc(doc);
+    if (!paidTotal && totalSummary.paidTotal !== null) {
+      paidTotal = totalSummary.paidTotal;
+    }
+    if (totalSummary.confirmedZeroTotal) {
+      confirmedZeroTotal = true;
     }
   }
 
-  if (paidLabel !== null || paidTotal !== null) {
-    return { kind: 'notYet', paidLabel, paidTotal, hasAnyButton };
+  const buttonLabels = [...seenLabels];
+
+  if (hardPaidLabel !== null || paidTotal !== null) {
+    return {
+      kind: 'notYet',
+      paidLabel: hardPaidLabel ?? firstConditionalLabel,
+      paidTotal,
+      hasAnyButton,
+      confirmedZeroTotal: paidTotal === null && confirmedZeroTotal,
+      buttonLabels,
+    };
   }
 
   for (const doc of checkoutDocs) {
@@ -294,12 +365,40 @@ export function evaluateCheckoutOrder(checkoutDocs: readonly Document[]): Checko
       if (btn.disabled) continue;
       const label = btn.textContent?.trim() ?? '';
       if (matchesExactLabel(EPIC_LABELS.freeOrder, label)) {
-        return { kind: 'free', button: btn, label };
+        return { kind: 'free', button: btn, label, via: 'freeOrder' };
       }
     }
   }
 
-  return { kind: 'notYet', paidLabel: null, paidTotal: null, hasAnyButton };
+  // Conditional buttons (e.g. "Place Order") are ONLY allowed with an explicit zero Total row.
+  if (conditionalButton && confirmedZeroTotal) {
+    return {
+      kind: 'free',
+      button: conditionalButton,
+      label: conditionalButton.textContent?.trim() ?? '',
+      via: 'conditionalOrder',
+    };
+  }
+
+  if (firstConditionalLabel !== null && !confirmedZeroTotal) {
+    return {
+      kind: 'notYet',
+      paidLabel: firstConditionalLabel,
+      paidTotal: null,
+      hasAnyButton,
+      confirmedZeroTotal: false,
+      buttonLabels,
+    };
+  }
+
+  return {
+    kind: 'notYet',
+    paidLabel: null,
+    paidTotal: null,
+    hasAnyButton,
+    confirmedZeroTotal,
+    buttonLabels,
+  };
 }
 
 export function confirmStillFreeBeforeClick(
@@ -308,16 +407,109 @@ export function confirmStillFreeBeforeClick(
 ): boolean {
   if (!button.isConnected || button.disabled) return false;
   if (!checkoutDocs.includes(button.ownerDocument)) return false;
-  if (!matchesExactLabel(EPIC_LABELS.freeOrder, button.textContent ?? '')) return false;
+  const label = button.textContent ?? '';
+  if (
+    !matchesExactLabel(EPIC_LABELS.freeOrder, label) &&
+    !isConditionalOrderButtonLabel(label)
+  ) {
+    return false;
+  }
   return evaluateCheckoutOrder(checkoutDocs).kind === 'free';
 }
 
+export type UnsafeCheckoutReason = 'paid-button' | 'paid-total' | 'unverified-order-button';
+
+export function findUnsafePostClickCheckoutReason(
+  checkoutDocs: readonly Document[],
+): UnsafeCheckoutReason | null {
+  let confirmedZeroTotal = false;
+  let hasEnabledConditionalOrder = false;
+
+  for (const doc of checkoutDocs) {
+    for (const btn of doc.querySelectorAll('button')) {
+      const txt = btn.textContent ?? '';
+      if (isHardPaidCheckoutButtonLabel(txt)) {
+        return 'paid-button';
+      }
+      if (!btn.disabled && isConditionalOrderButtonLabel(txt)) {
+        hasEnabledConditionalOrder = true;
+      }
+    }
+    const totalSummary = findTotalSummaryInDoc(doc);
+    if (totalSummary.paidTotal !== null) {
+      return 'paid-total';
+    }
+    if (totalSummary.confirmedZeroTotal) {
+      confirmedZeroTotal = true;
+    }
+  }
+
+  if (hasEnabledConditionalOrder && !confirmedZeroTotal) {
+    return 'unverified-order-button';
+  }
+  return null;
+}
+
 export function hasAnyPaidCheckoutButton(checkoutDocs: readonly Document[]): boolean {
-  return checkoutDocs.some((doc) =>
-    [...doc.querySelectorAll('button')].some((btn) =>
-      isPaidCheckoutButtonLabel(btn.textContent ?? ''),
-    ),
-  );
+  return findUnsafePostClickCheckoutReason(checkoutDocs) !== null;
+}
+
+export function summarizeCheckoutDom(
+  topDoc: Document,
+  allRoots: readonly Document[],
+  checkoutDocs: readonly Document[],
+): {
+  path: string;
+  frameCount: number;
+  blockedFrameCount: number;
+  blockedHosts: string[];
+  dialogCount: number;
+  checkoutDocCount: number;
+} {
+  const seenFrames = new Set<HTMLIFrameElement>();
+  const blockedHosts = new Set<string>();
+  let blockedFrameCount = 0;
+
+  const inspectRoot = (root: Document | ShadowRoot) => {
+    for (const frame of root.querySelectorAll('iframe')) {
+      if (seenFrames.has(frame)) continue;
+      seenFrames.add(frame);
+      let accessible = false;
+      try {
+        accessible = frame.contentDocument !== null;
+      } catch {
+        accessible = false;
+      }
+      if (!accessible) {
+        blockedFrameCount++;
+        const rawSrc = frame.getAttribute('src') ?? '';
+        if (rawSrc && !/^about:/i.test(rawSrc)) {
+          try {
+            const host = new URL(rawSrc, topDoc.location?.href || 'https://store.epicgames.com/').hostname;
+            if (host && blockedHosts.size < 3) blockedHosts.add(host);
+          } catch {
+            // Ignore malformed iframe src
+          }
+        }
+      }
+    }
+    for (const el of root.querySelectorAll('*')) {
+      if (el.shadowRoot) inspectRoot(el.shadowRoot);
+    }
+  };
+
+  for (const root of allRoots) {
+    inspectRoot(root);
+  }
+
+  return {
+    path: (topDoc.location?.pathname ?? '').slice(0, 80) || '/',
+    frameCount: seenFrames.size,
+    blockedFrameCount,
+    blockedHosts: [...blockedHosts],
+    dialogCount: topDoc.querySelectorAll('[role="dialog"]').length,
+    checkoutDocCount: checkoutDocs.length,
+  };
 }
 
 export function findEuConsentButton(checkoutDocs: readonly Document[]): HTMLButtonElement | null {

@@ -20,21 +20,27 @@ import {
   evaluateCheckoutOrder,
   findDeviceWarningContinueButton,
   findEuConsentButton,
-  hasAnyPaidCheckoutButton,
+  findUnsafePostClickCheckoutReason,
   isHCaptchaVisible,
   readEpicLoginFromDom,
   saveButtonReloadMark,
   saveSecurityResumeMark,
   showActionBanner,
+  summarizeCheckoutDom,
   type CheckoutOrderReading,
   type EpicProductPageState,
 } from '@/src/stores/epic/checkout.ts';
+import {
+  isConditionalOrderButtonLabel,
+  isHardPaidCheckoutButtonLabel,
+} from '@/src/stores/epic/labels.ts';
 
 const INITIAL_BUTTON_WAIT_MS = 15_000;
 const EXTENDED_LOADING_WAIT_MS = 45_000;
 const USER_GATE_WAIT_MS = 10 * 60_000;
 const CHECKOUT_DEADLINE_MS = 120_000;
-const POST_CLICK_EXTENSION_MS = 30_000;
+const POST_CLICK_EXTENSION_MS = 45_000;
+const GET_RETRY_AFTER_MS = 12_000;
 const STALLED_TAB_MS = 30_000;
 
 export default defineContentScript({
@@ -268,10 +274,44 @@ async function claimEpicOffer(opts: {
   }
 }
 
+function formatCheckoutTimeoutContext(
+  allRoots: readonly Document[],
+  checkoutDocs: readonly Document[],
+  freeOrderClicked: boolean,
+  lastReading: CheckoutOrderReading,
+): string {
+  const dom = summarizeCheckoutDom(document, allRoots, checkoutDocs);
+  const parts = [
+    `path=${dom.path}`,
+    `checkoutDocs=${dom.checkoutDocCount}`,
+    `frames=${dom.frameCount}`,
+  ];
+  if (dom.blockedFrameCount > 0) {
+    parts.push(`blocked=${dom.blockedFrameCount}`);
+  }
+  if (dom.blockedHosts.length > 0) {
+    parts.push(`hosts=${dom.blockedHosts.join(',')}`);
+  }
+  if (dom.dialogCount > 0) {
+    parts.push(`dialogs=${dom.dialogCount}`);
+  }
+  parts.push(`freeClicked=${freeOrderClicked}`);
+  if (lastReading.kind === 'notYet') {
+    if (lastReading.confirmedZeroTotal) parts.push('zeroTotal=true');
+    if (lastReading.buttonLabels.length > 0) {
+      parts.push(`btns=${lastReading.buttonLabels.join('|')}`);
+    }
+  }
+  return parts.join(', ');
+}
+
 async function runEpicCheckoutLoop(ownedBeforeGet: number): Promise<void> {
   const getClickedAt = Date.now();
   let deadline = getClickedAt + CHECKOUT_DEADLINE_MS;
   let freeOrderClicked = false;
+  let sawAnyCheckoutDoc = false;
+  let retriedGetClick = false;
+  let deviceWarningClicked = false;
   let stalledTabForegrounded = false;
   let captchaAnnounced = false;
   let removeCaptchaBanner: (() => void) | null = null;
@@ -281,6 +321,8 @@ async function runEpicCheckoutLoop(ownedBeforeGet: number): Promise<void> {
     paidLabel: null,
     paidTotal: null,
     hasAnyButton: false,
+    confirmedZeroTotal: false,
+    buttonLabels: [],
   };
 
   try {
@@ -298,6 +340,7 @@ async function runEpicCheckoutLoop(ownedBeforeGet: number): Promise<void> {
 
       const deviceContinue = findDeviceWarningContinueButton(document);
       if (deviceContinue) {
+        deviceWarningClicked = true;
         dispatchUserClick(deviceContinue);
         await sleep(500);
         continue;
@@ -347,7 +390,31 @@ async function runEpicCheckoutLoop(ownedBeforeGet: number): Promise<void> {
       }
 
       const checkoutDocs = checkoutFrameDocs(allRoots, document);
-      if (checkoutDocs.length === 0) continue;
+      if (checkoutDocs.length === 0) {
+        if (readEpicLoginFromDom(document) === false) {
+          await sendBg({ target: 'background', action: 'epicClaimSignedOut' });
+          return;
+        }
+        if (
+          !retriedGetClick &&
+          !freeOrderClicked &&
+          !sawAnyCheckoutDoc &&
+          !deviceWarningClicked &&
+          Date.now() - getClickedAt >= GET_RETRY_AFTER_MS &&
+          document.querySelectorAll(
+            '[role="dialog"], iframe[src*="checkout"], iframe[src*="purchase"], iframe[src*="payment"]',
+          ).length === 0
+        ) {
+          const retryState = classifyEpicProductPage(document);
+          if (retryState.kind === 'get') {
+            retriedGetClick = true;
+            dispatchUserClick(retryState.button);
+          }
+        }
+        continue;
+      }
+
+      sawAnyCheckoutDoc = true;
 
       if (!freeOrderClicked) {
         const reading = evaluateCheckoutOrder(checkoutDocs);
@@ -367,14 +434,16 @@ async function runEpicCheckoutLoop(ownedBeforeGet: number): Promise<void> {
           }
         }
       } else {
-        // Post-click zero-price safety guard: immediately abort if any paid button appears!
-        if (hasAnyPaidCheckoutButton(checkoutDocs)) {
+        // Post-click zero-price safety guard: immediately abort if paid total, hard-paid button,
+        // or enabled conditional order button without a confirmed zero total appears.
+        const unsafeReason = findUnsafePostClickCheckoutReason(checkoutDocs);
+        if (unsafeReason) {
           await sendBg({
             target: 'background',
             action: 'epicClaimError',
             data: {
               problem: 'notFree',
-              detail: 'Checkout displayed a paid button after free order click; aborted safely',
+              detail: `Checkout became unsafe (${unsafeReason}) after free order click; aborted safely`,
             },
           });
           return;
@@ -382,7 +451,7 @@ async function runEpicCheckoutLoop(ownedBeforeGet: number): Promise<void> {
 
         if (!clickedSteps.has('consent')) {
           const consentBtn = findEuConsentButton(checkoutDocs);
-          if (consentBtn && !hasAnyPaidCheckoutButton(checkoutDocs)) {
+          if (consentBtn && !findUnsafePostClickCheckoutReason(checkoutDocs)) {
             clickedSteps.add('consent');
             deadline = Math.max(deadline, Date.now() + POST_CLICK_EXTENSION_MS);
             dispatchUserClick(consentBtn);
@@ -391,6 +460,16 @@ async function runEpicCheckoutLoop(ownedBeforeGet: number): Promise<void> {
         }
       }
     }
+
+    const finalFrames = collectSameOriginFrames(document);
+    const finalRoots = [...finalFrames, document];
+    const finalCheckoutDocs = checkoutFrameDocs(finalRoots, document);
+    const context = formatCheckoutTimeoutContext(
+      finalRoots,
+      finalCheckoutDocs,
+      freeOrderClicked,
+      lastReading,
+    );
 
     // Deadline classification
     if (captchaAnnounced) {
@@ -405,7 +484,35 @@ async function runEpicCheckoutLoop(ownedBeforeGet: number): Promise<void> {
         action: 'epicClaimError',
         data: {
           problem: 'notFree',
-          detail: 'Epic checkout displayed a non-zero order total; no order was placed',
+          detail: `Epic checkout displayed a non-zero order total; no order was placed (${context})`,
+        },
+      });
+    } else if (
+      !freeOrderClicked &&
+      lastReading.kind === 'notYet' &&
+      lastReading.paidLabel !== null &&
+      isHardPaidCheckoutButtonLabel(lastReading.paidLabel)
+    ) {
+      await sendBg({
+        target: 'background',
+        action: 'epicClaimError',
+        data: {
+          problem: 'notFree',
+          detail: `Epic checkout showed "${lastReading.paidLabel}" button; order skipped for safety (${context})`,
+        },
+      });
+    } else if (
+      !freeOrderClicked &&
+      lastReading.kind === 'notYet' &&
+      lastReading.paidLabel !== null &&
+      isConditionalOrderButtonLabel(lastReading.paidLabel)
+    ) {
+      await sendBg({
+        target: 'background',
+        action: 'epicClaimError',
+        data: {
+          problem: 'unfinished',
+          detail: `Epic checkout showed "${lastReading.paidLabel}" without a confirmed zero total; skipped for safety (${context})`,
         },
       });
     } else if (
@@ -419,14 +526,17 @@ async function runEpicCheckoutLoop(ownedBeforeGet: number): Promise<void> {
         action: 'epicClaimError',
         data: {
           problem: 'changed',
-          detail: 'Epic checkout drew unrecognized action buttons; order skipped for safety',
+          detail: `Epic checkout drew unrecognized action buttons; order skipped for safety (${context})`,
         },
       });
     } else {
       await sendBg({
         target: 'background',
         action: 'epicClaimError',
-        data: { problem: 'unfinished', detail: 'Epic checkout timed out before confirmation' },
+        data: {
+          problem: 'unfinished',
+          detail: `Epic checkout timed out before confirmation (${context})`,
+        },
       });
     }
   } finally {
